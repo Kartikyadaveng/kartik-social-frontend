@@ -1,0 +1,120 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { apiClient } from "@/api/client";
+import type { PaginatedPosts, Post } from "@/types";
+import PostCard from "@/components/PostCard";
+import StoryBar from "@/components/StoryBar";
+import { Loader2 } from "lucide-react";
+
+const PAGE_SIZE = 2;
+
+const Feed: React.FC = () => {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextOffset, setNextOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  const mergePosts = useCallback((incoming: Post[]) => {
+    setPosts((prev) => {
+      const byId = new Map(prev.map((post) => [post._id, post]));
+      incoming.forEach((post) => byId.set(post._id, post));
+      return Array.from(byId.values()).sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+    });
+  }, []);
+
+  const loadPage = useCallback(async (offset: number, replace = false) => {
+    const response = await apiClient<PaginatedPosts>(`/posts/feed?offset=${offset}&limit=${PAGE_SIZE}`);
+
+    if (replace) {
+      setPosts(response.items);
+    } else {
+      mergePosts(response.items);
+    }
+
+    setNextOffset(response.nextOffset);
+    setHasMore(response.hasMore);
+  }, [mergePosts]);
+
+  useEffect(() => {
+    loadPage(0, true)
+      .catch(() => {
+        setPosts([]);
+        setHasMore(false);
+      })
+      .finally(() => setLoading(false));
+  }, [loadPage]);
+
+  useEffect(() => {
+    if (!loadMoreRef.current || !hasMore || loading || loadingMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const first = entries[0];
+        if (!first?.isIntersecting) return;
+
+        setLoadingMore(true);
+        loadPage(nextOffset)
+          .catch(() => undefined)
+          .finally(() => setLoadingMore(false));
+      },
+      { rootMargin: "400px 0px" }
+    );
+
+    observer.observe(loadMoreRef.current);
+    return () => observer.disconnect();
+  }, [hasMore, loadPage, loading, loadingMore, nextOffset]);
+
+  const handleUpdate = (updated: Post) => {
+    setPosts((prev) => prev.map((p) => (p._id === updated._id ? updated : p)));
+  };
+
+  const emptyState = useMemo(() => posts.length === 0 && !loading, [loading, posts.length]);
+
+  return (
+    <div className="py-4">
+      <div className="mb-6 rounded-[2rem] border border-border/70 bg-[linear-gradient(135deg,rgba(255,163,71,0.16),rgba(255,62,116,0.12))] p-6">
+        <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Home Feed</p>
+        <h1 className="mt-2 font-display text-3xl font-bold">Followed creators, shipped fast.</h1>
+        <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+          Your feed now loads in pages and keeps pulling the next posts as you scroll.
+        </p>
+      </div>
+
+      <StoryBar />
+
+      {loading ? (
+        <div className="flex justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : emptyState ? (
+        <div className="flex flex-col items-center py-20 text-center">
+          <p className="mb-2 font-display text-2xl font-bold gradient-text">Welcome to Kartik Zone</p>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Follow people to see their posts here, or create your first post.
+          </p>
+        </div>
+      ) : (
+        <>
+          {posts.map((post) => (
+            <PostCard key={post._id} post={post} onUpdate={handleUpdate} />
+          ))}
+          <div ref={loadMoreRef} className="py-6">
+            {loadingMore && (
+              <div className="flex justify-center">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            )}
+            {!hasMore && posts.length > 0 && (
+              <p className="text-center text-sm text-muted-foreground">You are caught up.</p>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default Feed;

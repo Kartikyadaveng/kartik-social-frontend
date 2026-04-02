@@ -1,0 +1,176 @@
+import React, { useState } from "react";
+import type { Post } from "@/types";
+import { useAuth } from "@/contexts/AuthContext";
+import { apiClient } from "@/api/client";
+import {
+  Heart,
+  MessageCircle,
+  Share2,
+  Bookmark,
+  MoreHorizontal,
+} from "lucide-react";
+
+interface PostCardProps {
+  post: Post;
+  onUpdate?: (post: Post) => void;
+}
+
+const PostCard: React.FC<PostCardProps> = ({ post, onUpdate }) => {
+  const { user } = useAuth();
+  const [comment, setComment] = useState("");
+  const [showComments, setShowComments] = useState(false);
+
+  const author = post?.author || {
+    _id: "unknown",
+    username: "unknown",
+    displayName: "Unknown User",
+    avatar: "",
+  };
+
+  const likes = post?.likes || [];
+  const comments = post?.comments || [];
+  const media = post?.media || [];
+  const isLiked = user ? likes.includes(user._id) : false;
+  const isOwnPost = user?._id === author._id;
+
+  const handleLike = async () => {
+    try {
+      const updated = await apiClient<Post>(`/posts/${post._id}/like`, { method: "POST" });
+      onUpdate?.(updated);
+    } catch (err) {
+      console.error("Like failed:", err);
+    }
+  };
+
+  const handleComment = async () => {
+    if (!comment.trim()) return;
+
+    try {
+      const updated = await apiClient<Post>(`/posts/${post._id}/comment`, {
+        method: "POST",
+        body: { text: comment },
+      });
+
+      onUpdate?.(updated);
+      setComment("");
+    } catch (err) {
+      console.error("Comment failed:", err);
+    }
+  };
+
+  const timeAgo = (date?: string) => {
+    if (!date) return "0m";
+
+    const diff = Date.now() - new Date(date).getTime();
+    const mins = Math.floor(diff / 60000);
+
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h`;
+    return `${Math.floor(hrs / 24)}d`;
+  };
+
+  return (
+    <article className="mb-6 overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/80 shadow-[0_20px_80px_rgba(0,0,0,0.24)] backdrop-blur-xl">
+      <div className="flex items-center justify-between p-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-secondary">
+            {author.avatar ? (
+              <img src={author.avatar} alt="avatar" className="h-full w-full object-cover" />
+            ) : (
+              <span className="font-bold text-primary">{author.displayName?.[0] || "U"}</span>
+            )}
+          </div>
+
+          <div>
+            <p className="text-sm font-semibold">{author.displayName || "Unknown User"}</p>
+            <p className="text-xs text-muted-foreground">
+              @{author.username} · {timeAgo(post.createdAt)}
+            </p>
+          </div>
+        </div>
+
+        <MoreHorizontal className="h-5 w-5 text-muted-foreground" />
+      </div>
+
+      {media.length > 0 && (
+        <div className="aspect-square bg-muted">
+          {media[0]?.type === "video" ? (
+            <video src={media[0]?.url} controls className="h-full w-full object-cover" />
+          ) : (
+            <img src={media[0]?.url} alt="post" className="h-full w-full object-cover" />
+          )}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between p-4">
+        <div className="flex items-center gap-4">
+          <button onClick={handleLike}>
+            <Heart
+              className={`h-6 w-6 ${
+                isLiked ? "fill-red-500 text-red-500" : "text-foreground"
+              }`}
+            />
+          </button>
+
+          <button onClick={() => setShowComments(!showComments)}>
+            <MessageCircle className="h-6 w-6 text-foreground" />
+          </button>
+
+          <Share2 className="h-6 w-6 text-foreground" />
+        </div>
+
+        <Bookmark className="h-6 w-6 text-foreground" />
+      </div>
+
+      <div className="px-4 pb-2">
+        <p className="text-sm font-semibold">{likes.length} likes</p>
+        <p className="mt-1 text-sm">
+          <span className="font-semibold">{author.username}</span>{" "}
+          {post.caption}
+        </p>
+        {isOwnPost && (
+          <p className="mt-2 text-xs uppercase tracking-[0.24em] text-primary/80">Your post</p>
+        )}
+      </div>
+
+      {comments.length > 0 && (
+        <button
+          onClick={() => setShowComments(!showComments)}
+          className="px-4 pb-2 text-sm text-muted-foreground"
+        >
+          View all {comments.length} comments
+        </button>
+      )}
+
+      {showComments && (
+        <div className="space-y-2 px-4 pb-2">
+          {comments.map((c) => (
+            <p key={c._id} className="text-sm">
+              <span className="font-semibold">{c.author?.username || "user"}</span>{" "}
+              {c.text}
+            </p>
+          ))}
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 border-t border-border p-4">
+        <input
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleComment()}
+          placeholder="Add a comment..."
+          className="flex-1 bg-transparent text-sm outline-none"
+        />
+
+        {comment.trim() && (
+          <button onClick={handleComment} className="text-sm font-semibold text-primary">
+            Post
+          </button>
+        )}
+      </div>
+    </article>
+  );
+};
+
+export default PostCard;

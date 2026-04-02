@@ -1,0 +1,117 @@
+import React from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  Home,
+  Search,
+  PlusSquare,
+  MessageCircle,
+  User,
+  Globe,
+  LogOut,
+  Flame,
+} from "lucide-react";
+
+const navItems = [
+  { to: "/", icon: Home, label: "Feed" },
+  { to: "/explore", icon: Search, label: "Explore" },
+  { to: "/create", icon: PlusSquare, label: "Create" },
+  { to: "/messages", icon: MessageCircle, label: "Messages" },
+  { to: "/online", icon: Globe, label: "Online" },
+];
+
+const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,153,61,0.16),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(255,72,145,0.12),transparent_24%)]" />
+      <aside className="fixed left-0 top-0 z-40 flex h-full w-20 flex-col items-center border-r border-border/80 bg-card/90 py-6 backdrop-blur-xl lg:w-64">
+        <NavLink to="/" className="mb-10 flex items-center gap-2 px-4">
+          <Flame className="h-8 w-8 text-primary" />
+          <span className="hidden font-display text-xl font-bold gradient-text lg:block">
+            Kartik Zone
+          </span>
+        </NavLink>
+
+        <nav className="flex w-full flex-1 flex-col gap-2 px-2">
+          {navItems.map(({ to, icon: Icon, label }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `flex items-center gap-4 rounded-lg px-4 py-3 transition-all hover-lift ${
+                  isActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                }`
+              }
+            >
+              <Icon className="h-6 w-6 shrink-0" />
+              <span className="hidden text-sm font-medium lg:block">{label}</span>
+            </NavLink>
+          ))}
+
+          <NavLink
+            to={`/profile/${user?._id || "me"}`}
+            className={({ isActive }) =>
+              `flex items-center gap-4 rounded-lg px-4 py-3 transition-all hover-lift ${
+                isActive
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+              }`
+            }
+          >
+            <User className="h-6 w-6 shrink-0" />
+            <span className="hidden text-sm font-medium lg:block">Profile</span>
+          </NavLink>
+        </nav>
+
+        <button
+          onClick={() => {
+            logout();
+            navigate("/login");
+          }}
+          className="mx-2 flex w-full items-center gap-4 rounded-lg px-4 py-3 text-muted-foreground transition-all hover:bg-secondary hover:text-accent"
+        >
+          <LogOut className="h-6 w-6 shrink-0" />
+          <span className="hidden text-sm font-medium lg:block">Logout</span>
+        </button>
+      </aside>
+
+      <main className="relative ml-20 flex-1 lg:ml-64">
+        <div className="mx-auto max-w-6xl px-4 py-6">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0">{children}</div>
+            <aside className="hidden xl:block">
+              <div className="glass-card sticky top-6 rounded-2xl p-5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-secondary font-display text-lg font-bold text-primary">
+                    {user?.avatar ? (
+                      <img src={user.avatar} alt={user.displayName} className="h-full w-full object-cover" />
+                    ) : (
+                      user?.displayName?.[0] || "K"
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-semibold">{user?.displayName}</p>
+                    <p className="text-sm text-muted-foreground">@{user?.username}</p>
+                  </div>
+                </div>
+                <div className="mt-5 rounded-2xl bg-secondary/60 p-4">
+                  <p className="text-xs uppercase tracking-[0.24em] text-primary/80">Fast Path</p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Feed, profiles, likes, comments, follow actions, search, and DMs are wired into one in-memory backend.
+                  </p>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default AppLayout;
