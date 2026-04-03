@@ -8,17 +8,20 @@ import {
   Share2,
   Bookmark,
   MoreHorizontal,
+  Trash2,
 } from "lucide-react";
 
 interface PostCardProps {
   post: Post;
   onUpdate?: (post: Post) => void;
+  onDelete?: (postId: string) => void;
 }
 
-const PostCard: React.FC<PostCardProps> = ({ post, onUpdate }) => {
+const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   const { user } = useAuth();
   const [comment, setComment] = useState("");
   const [showComments, setShowComments] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const author = post?.author || {
     _id: "unknown",
@@ -58,6 +61,22 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate }) => {
     }
   };
 
+  const handleDelete = async () => {
+    if (!isOwnPost || deleting) return;
+    const confirmed = window.confirm("Delete this post?");
+    if (!confirmed) return;
+
+    setDeleting(true);
+    try {
+      await apiClient<{ ok: true }>(`/posts/${post._id}`, { method: "DELETE" });
+      onDelete?.(post._id);
+    } catch (err) {
+      console.error("Delete failed:", err);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const timeAgo = (date?: string) => {
     if (!date) return "0m";
 
@@ -90,7 +109,14 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate }) => {
           </div>
         </div>
 
-        <MoreHorizontal className="h-5 w-5 text-muted-foreground" />
+        <div className="flex items-center gap-3">
+          {isOwnPost && (
+            <button onClick={handleDelete} disabled={deleting} className="text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50">
+              <Trash2 className="h-5 w-5" />
+            </button>
+          )}
+          <MoreHorizontal className="h-5 w-5 text-muted-foreground" />
+        </div>
       </div>
 
       {media.length > 0 && (

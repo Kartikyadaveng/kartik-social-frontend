@@ -71,6 +71,10 @@ const Feed: React.FC = () => {
     setPosts((prev) => prev.map((p) => (p._id === updated._id ? updated : p)));
   };
 
+  const handleDelete = (postId: string) => {
+    setPosts((prev) => prev.filter((post) => post._id !== postId));
+  };
+
   const emptyState = useMemo(() => posts.length === 0 && !loading, [loading, posts.length]);
 
   return (
@@ -99,7 +103,7 @@ const Feed: React.FC = () => {
       ) : (
         <>
           {posts.map((post) => (
-            <PostCard key={post._id} post={post} onUpdate={handleUpdate} />
+            <PostCard key={post._id} post={post} onUpdate={handleUpdate} onDelete={handleDelete} />
           ))}
           <div ref={loadMoreRef} className="py-6">
             {loadingMore && (
