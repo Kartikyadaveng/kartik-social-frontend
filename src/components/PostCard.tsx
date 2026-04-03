@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { Post } from "@/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiClient, resolveAssetUrl } from "@/api/client";
@@ -22,6 +22,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   const [comment, setComment] = useState("");
   const [showComments, setShowComments] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const author = post?.author || {
     _id: "unknown",
@@ -33,6 +34,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   const likes = post?.likes || [];
   const comments = post?.comments || [];
   const media = post?.media || [];
+  const primaryMediaUrl = resolveAssetUrl(media[0]?.url);
   const isLiked = user ? likes.includes(user._id) : false;
   const isOwnPost = user?._id === author._id;
 
@@ -89,6 +91,24 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
     return `${Math.floor(hrs / 24)}d`;
   };
 
+  useEffect(() => {
+    if (!isPreviewOpen) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsPreviewOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleEscape);
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+      document.body.style.overflow = "";
+    };
+  }, [isPreviewOpen]);
+
   return (
     <article className="mb-6 overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/80 shadow-[0_20px_80px_rgba(0,0,0,0.24)] backdrop-blur-xl">
       <div className="flex items-center justify-between p-4">
@@ -122,9 +142,15 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
       {media.length > 0 && (
         <div className="aspect-square bg-muted">
           {media[0]?.type === "video" ? (
-            <video src={resolveAssetUrl(media[0]?.url)} controls className="h-full w-full object-cover" />
+            <video src={primaryMediaUrl} controls className="h-full w-full object-cover" />
           ) : (
-            <img src={resolveAssetUrl(media[0]?.url)} alt="post" className="h-full w-full object-cover" />
+            <button
+              type="button"
+              onClick={() => setIsPreviewOpen(true)}
+              className="block h-full w-full cursor-zoom-in"
+            >
+              <img src={primaryMediaUrl} alt="post" className="h-full w-full object-cover" />
+            </button>
           )}
         </div>
       )}
@@ -195,6 +221,24 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
           </button>
         )}
       </div>
+
+      {isPreviewOpen && media[0]?.type !== "video" && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setIsPreviewOpen(false)}
+        >
+          <div
+            className="relative max-h-[92vh] max-w-[92vw] overflow-hidden rounded-[1.5rem] border border-white/10 bg-black/40 shadow-[0_30px_120px_rgba(0,0,0,0.55)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <img
+              src={primaryMediaUrl}
+              alt="Fullscreen preview"
+              className="max-h-[92vh] max-w-[92vw] object-contain"
+            />
+          </div>
+        </div>
+      )}
     </article>
   );
 };
