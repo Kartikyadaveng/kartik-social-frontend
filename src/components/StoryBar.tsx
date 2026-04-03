@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { apiClient } from "@/api/client";
+import { apiClient, resolveAssetUrl } from "@/api/client";
 import type { User } from "@/types";
 
 const StoryBar: React.FC = () => {
@@ -18,7 +18,7 @@ const StoryBar: React.FC = () => {
           <div className="story-ring">
             <div className="h-16 w-16 rounded-full bg-secondary overflow-hidden border-2 border-background">
               {u.avatar ? (
-                <img src={u.avatar} alt="" className="h-full w-full object-cover" />
+                <img src={resolveAssetUrl(u.avatar)} alt="" className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center font-display font-bold text-primary text-lg">
                   {u.displayName?.[0] || "?"}

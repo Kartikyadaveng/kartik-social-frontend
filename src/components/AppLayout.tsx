@@ -1,6 +1,7 @@
 import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { resolveAssetUrl } from "@/api/client";
 import {
   Home,
   Search,
@@ -89,7 +90,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 <div className="flex items-center gap-3">
                   <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-secondary font-display text-lg font-bold text-primary">
                     {user?.avatar ? (
-                      <img src={user.avatar} alt={user.displayName} className="h-full w-full object-cover" />
+                      <img src={resolveAssetUrl(user.avatar)} alt={user.displayName} className="h-full w-full object-cover" />
                     ) : (
                       user?.displayName?.[0] || "K"
                     )}

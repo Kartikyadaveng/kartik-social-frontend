@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { apiClient } from "@/api/client";
+import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { User } from "@/types";
 import { Globe, Loader2, UserPlus, MessageCircle } from "lucide-react";
@@ -60,7 +60,7 @@ const Online: React.FC = () => {
                 <div className="relative">
                   <div className="h-14 w-14 rounded-full bg-secondary overflow-hidden flex items-center justify-center font-display font-bold text-primary text-xl">
                     {u.avatar ? (
-                      <img src={u.avatar} alt="" className="h-full w-full object-cover" />
+                      <img src={resolveAssetUrl(u.avatar)} alt="" className="h-full w-full object-cover" />
                     ) : (
                       u.displayName?.[0]
                     )}

@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { apiClient } from "@/api/client";
+import { API_BASE, apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Conversation, Message, User } from "@/types";
 import { Send, Search, Loader2 } from "lucide-react";
-
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || "http://localhost:5000/api";
 
 const Messages: React.FC = () => {
   const { user: me, token } = useAuth();
@@ -176,7 +174,7 @@ const Messages: React.FC = () => {
               >
                 <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-secondary font-display font-bold text-primary">
                   {c.participant.avatar ? (
-                    <img src={c.participant.avatar} alt="" className="h-full w-full rounded-full object-cover" />
+                    <img src={resolveAssetUrl(c.participant.avatar)} alt="" className="h-full w-full rounded-full object-cover" />
                   ) : (
                     c.participant.displayName?.[0]
                   )}
@@ -207,7 +205,7 @@ const Messages: React.FC = () => {
             <div className="flex items-center gap-3 border-b border-border p-4">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary font-display font-bold text-primary">
                 {chatUser.avatar ? (
-                  <img src={chatUser.avatar} alt="" className="h-full w-full rounded-full object-cover" />
+                  <img src={resolveAssetUrl(chatUser.avatar)} alt="" className="h-full w-full rounded-full object-cover" />
                 ) : (
                   chatUser.displayName?.[0]
                 )}

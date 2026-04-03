@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { apiClient } from "@/api/client";
+import { apiClient, resolveAssetUrl } from "@/api/client";
 import type { PaginatedPosts, Post } from "@/types";
 import { Search, Loader2 } from "lucide-react";
 
@@ -109,7 +109,7 @@ const Explore: React.FC = () => {
             {posts.map((post) => (
               <div key={post._id} className="group relative aspect-square cursor-pointer overflow-hidden rounded-2xl bg-muted">
                 {post.media[0] ? (
-                  <img src={post.media[0].url} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                  <img src={resolveAssetUrl(post.media[0].url)} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center p-2 text-xs text-muted-foreground">
                     {post.caption.slice(0, 40)}

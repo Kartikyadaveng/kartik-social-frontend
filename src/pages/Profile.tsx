@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { apiClient } from "@/api/client";
+import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { User, Post } from "@/types";
 import { Settings, Grid3X3, Bookmark, Loader2, Edit3 } from "lucide-react";
@@ -68,7 +68,7 @@ const Profile: React.FC = () => {
         <div className="story-ring shrink-0">
           <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-background bg-secondary">
             {profile.avatar ? (
-              <img src={profile.avatar} alt="" className="h-full w-full object-cover" />
+              <img src={resolveAssetUrl(profile.avatar)} alt="" className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center font-display text-3xl font-bold text-primary">
                 {profile.displayName?.[0] || "K"}
@@ -161,7 +161,7 @@ const Profile: React.FC = () => {
         {posts.map((post) => (
           <div key={post._id} className="group relative aspect-square cursor-pointer overflow-hidden rounded bg-muted">
             {post.media[0] ? (
-              <img src={post.media[0].url} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+              <img src={resolveAssetUrl(post.media[0].url)} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
             ) : (
               <div className="flex h-full w-full items-center justify-center p-2 text-center text-xs text-muted-foreground">
                 {post.caption.slice(0, 60)}

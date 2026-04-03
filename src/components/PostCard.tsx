@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import type { Post } from "@/types";
 import { useAuth } from "@/contexts/AuthContext";
-import { apiClient } from "@/api/client";
+import { apiClient, resolveAssetUrl } from "@/api/client";
 import {
   Heart,
   MessageCircle,
@@ -76,7 +76,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate }) => {
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-secondary">
             {author.avatar ? (
-              <img src={author.avatar} alt="avatar" className="h-full w-full object-cover" />
+              <img src={resolveAssetUrl(author.avatar)} alt="avatar" className="h-full w-full object-cover" />
             ) : (
               <span className="font-bold text-primary">{author.displayName?.[0] || "U"}</span>
             )}
@@ -96,9 +96,9 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate }) => {
       {media.length > 0 && (
         <div className="aspect-square bg-muted">
           {media[0]?.type === "video" ? (
-            <video src={media[0]?.url} controls className="h-full w-full object-cover" />
+            <video src={resolveAssetUrl(media[0]?.url)} controls className="h-full w-full object-cover" />
           ) : (
-            <img src={media[0]?.url} alt="post" className="h-full w-full object-cover" />
+            <img src={resolveAssetUrl(media[0]?.url)} alt="post" className="h-full w-full object-cover" />
           )}
         </div>
       )}
