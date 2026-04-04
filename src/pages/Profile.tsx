@@ -3,16 +3,17 @@ import { useParams } from "react-router-dom";
 import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { User, Post } from "@/types";
-import { Settings, Grid3X3, Bookmark, Loader2, Edit3 } from "lucide-react";
+import { Settings, Grid3X3, Bookmark, Loader2, Edit3, Trash2 } from "lucide-react";
 
 const Profile: React.FC = () => {
   const { id } = useParams();
-  const { user: me, updateProfile } = useAuth();
+  const { user: me, updateProfile, deleteAccount } = useAuth();
   const [profile, setProfile] = useState<User | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [newName, setNewName] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   const isMe = !id || id === "me" || id === me?._id;
 
@@ -46,6 +47,23 @@ const Profile: React.FC = () => {
     await updateProfile({ displayName: newName });
     setProfile((p) => (p ? { ...p, displayName: newName } : p));
     setEditing(false);
+  };
+
+  const handleDeleteAccount = async () => {
+    const confirmed = window.confirm(
+      "Delete this account permanently? This removes your profile, posts, messages, and follows."
+    );
+    if (!confirmed) return;
+
+    try {
+      setDeleting(true);
+      await deleteAccount();
+      window.location.assign("/login");
+    } catch (error) {
+      console.error(error);
+      setDeleting(false);
+      window.alert("Account deletion failed. Please try again.");
+    }
   };
 
   const isFollowing = me && profile ? profile.followers.includes(me._id) : false;
@@ -139,9 +157,19 @@ const Profile: React.FC = () => {
           )}
 
           {isMe && (
-            <button className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground">
-              <Settings className="h-4 w-4" /> Edit Profile
-            </button>
+            <div className="flex gap-3">
+              <button className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground">
+                <Settings className="h-4 w-4" /> Edit Profile
+              </button>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={deleting}
+                className="flex items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition-all hover:opacity-90 disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" />
+                {deleting ? "Deleting..." : "Delete Account"}
+              </button>
+            </div>
           )}
         </div>
       </div>

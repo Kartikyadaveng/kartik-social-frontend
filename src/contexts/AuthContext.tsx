@@ -10,6 +10,7 @@ interface AuthContextType {
   signup: (username: string, email: string, password: string) => Promise<void>;
   logout: () => void;
   updateProfile: (data: Partial<User>) => Promise<void>;
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -73,8 +74,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(updated);
   }, []);
 
+  const deleteAccount = useCallback(async () => {
+    await apiClient<{ ok: true }>("/auth/me", {
+      method: "DELETE",
+    });
+    localStorage.removeItem("kz_token");
+    setToken(null);
+    setUser(null);
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, signup, logout, updateProfile }}>
+    <AuthContext.Provider value={{ user, token, loading, login, signup, logout, updateProfile, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   );
