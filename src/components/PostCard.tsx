@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { Post } from "@/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiClient, resolveAssetUrl } from "@/api/client";
@@ -23,6 +23,9 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   const [showComments, setShowComments] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [showHeartBurst, setShowHeartBurst] = useState(false);
+  const lastTapRef = useRef(0);
+  const singleTapTimeoutRef = useRef<number | null>(null);
 
   const author = post?.author || {
     _id: "unknown",
@@ -45,6 +48,44 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
     } catch (err) {
       console.error("Like failed:", err);
     }
+  };
+
+  const triggerHeartBurst = () => {
+    setShowHeartBurst(false);
+    window.setTimeout(() => {
+      setShowHeartBurst(true);
+    }, 0);
+  };
+
+  const handleMediaTap = () => {
+    const now = Date.now();
+    const isDoubleTap = now - lastTapRef.current <= 300;
+
+    if (isDoubleTap) {
+      if (singleTapTimeoutRef.current) {
+        window.clearTimeout(singleTapTimeoutRef.current);
+        singleTapTimeoutRef.current = null;
+      }
+
+      lastTapRef.current = 0;
+      triggerHeartBurst();
+
+      if (!isLiked) {
+        handleLike().catch?.(() => undefined);
+      }
+
+      return;
+    }
+
+    lastTapRef.current = now;
+    if (singleTapTimeoutRef.current) {
+      window.clearTimeout(singleTapTimeoutRef.current);
+    }
+
+    singleTapTimeoutRef.current = window.setTimeout(() => {
+      setIsPreviewOpen(true);
+      singleTapTimeoutRef.current = null;
+    }, 300);
   };
 
   const handleComment = async () => {
@@ -109,6 +150,26 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
     };
   }, [isPreviewOpen]);
 
+  useEffect(() => {
+    if (!showHeartBurst) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setShowHeartBurst(false);
+    }, 850);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [showHeartBurst]);
+
+  useEffect(() => {
+    return () => {
+      if (singleTapTimeoutRef.current) {
+        window.clearTimeout(singleTapTimeoutRef.current);
+      }
+    };
+  }, []);
+
   return (
     <article className="mb-6 overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/80 shadow-[0_20px_80px_rgba(0,0,0,0.24)] backdrop-blur-xl">
       <div className="flex items-center justify-between p-4">
@@ -140,17 +201,23 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
       </div>
 
       {media.length > 0 && (
-        <div className="aspect-square bg-muted">
+        <div className="relative aspect-square bg-muted">
           {media[0]?.type === "video" ? (
             <video src={primaryMediaUrl} controls className="h-full w-full object-cover" />
           ) : (
             <button
               type="button"
-              onClick={() => setIsPreviewOpen(true)}
+              onPointerUp={handleMediaTap}
               className="block h-full w-full cursor-zoom-in"
             >
               <img src={primaryMediaUrl} alt="post" className="h-full w-full object-cover" />
             </button>
+          )}
+          {showHeartBurst && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <Heart className="h-24 w-24 animate-[ping_0.45s_ease-out_1] fill-white text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.45)]" />
+              <Heart className="absolute h-20 w-20 animate-[pulse_0.75s_ease-out_1] fill-white text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.45)]" />
+            </div>
           )}
         </div>
       )}
