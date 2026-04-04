@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom";
 import { API_BASE, apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePresence } from "@/contexts/PresenceContext";
 import type { Conversation, Message, User } from "@/types";
 import { Send, Search, Loader2 } from "lucide-react";
 
 const Messages: React.FC = () => {
   const { user: me, token } = useAuth();
+  const { isUserOnline } = usePresence();
   const [searchParams] = useSearchParams();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeChat, setActiveChat] = useState<string | null>(searchParams.get("to"));
@@ -118,7 +120,10 @@ const Messages: React.FC = () => {
     }
   };
 
-  const emptyConversations = useMemo(() => conversations.length === 0 && !loading, [conversations.length, loading]);
+  const emptyConversations = useMemo(
+    () => conversations.length === 0 && !loading,
+    [conversations.length, loading]
+  );
 
   return (
     <div className="flex h-[calc(100vh-3rem)] overflow-hidden rounded-xl glass-card">
@@ -164,33 +169,37 @@ const Messages: React.FC = () => {
           ) : emptyConversations ? (
             <p className="p-4 text-center text-sm text-muted-foreground">No conversations yet</p>
           ) : (
-            conversations.map((c) => (
+            conversations.map((conversation) => (
               <button
-                key={c._id}
-                onClick={() => setActiveChat(c.participant._id)}
+                key={conversation._id}
+                onClick={() => setActiveChat(conversation.participant._id)}
                 className={`flex w-full items-center gap-3 p-4 transition-colors ${
-                  activeChat === c.participant._id ? "bg-primary/10" : "hover:bg-secondary"
+                  activeChat === conversation.participant._id ? "bg-primary/10" : "hover:bg-secondary"
                 }`}
               >
                 <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-secondary font-display font-bold text-primary">
-                  {c.participant.avatar ? (
-                    <img src={resolveAssetUrl(c.participant.avatar)} alt="" className="h-full w-full rounded-full object-cover" />
+                  {conversation.participant.avatar ? (
+                    <img
+                      src={resolveAssetUrl(conversation.participant.avatar)}
+                      alt=""
+                      className="h-full w-full rounded-full object-cover"
+                    />
                   ) : (
-                    c.participant.displayName?.[0]
+                    conversation.participant.displayName?.[0]
                   )}
-                  {c.participant.isOnline && (
+                  {isUserOnline(conversation.participant._id) && (
                     <div className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-card bg-online" />
                   )}
                 </div>
                 <div className="flex-1 text-left">
-                  <p className="text-sm font-semibold">{c.participant.displayName}</p>
+                  <p className="text-sm font-semibold">{conversation.participant.displayName}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {c.lastMessage?.text || "Start chatting"}
+                    {conversation.lastMessage?.text || "Start chatting"}
                   </p>
                 </div>
-                {c.unreadCount > 0 && (
+                {conversation.unreadCount > 0 && (
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                    {c.unreadCount}
+                    {conversation.unreadCount}
                   </span>
                 )}
               </button>
@@ -205,7 +214,11 @@ const Messages: React.FC = () => {
             <div className="flex items-center gap-3 border-b border-border p-4">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary font-display font-bold text-primary">
                 {chatUser.avatar ? (
-                  <img src={resolveAssetUrl(chatUser.avatar)} alt="" className="h-full w-full rounded-full object-cover" />
+                  <img
+                    src={resolveAssetUrl(chatUser.avatar)}
+                    alt=""
+                    className="h-full w-full rounded-full object-cover"
+                  />
                 ) : (
                   chatUser.displayName?.[0]
                 )}
@@ -213,7 +226,7 @@ const Messages: React.FC = () => {
               <div>
                 <p className="text-sm font-semibold">{chatUser.displayName}</p>
                 <p className="text-xs text-muted-foreground">
-                  {chatUser.isOnline ? <span className="text-online">● Online</span> : "Offline"}
+                  {isUserOnline(chatUser._id) ? <span className="text-online">● Online</span> : "Offline"}
                 </p>
               </div>
             </div>

@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePresence } from "@/contexts/PresenceContext";
 import type { User } from "@/types";
 import { Globe, Loader2, UserPlus, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const Online: React.FC = () => {
   const { user: me } = useAuth();
+  const { onlineUserIds, isUserOnline } = usePresence();
   const navigate = useNavigate();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -17,6 +19,16 @@ const Online: React.FC = () => {
       .catch(() => setUsers([]))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (loading) {
+      return;
+    }
+
+    apiClient<User[]>("/users/online")
+      .then(setUsers)
+      .catch(() => undefined);
+  }, [loading, onlineUserIds]);
 
   const handleFollow = async (userId: string) => {
     try {
@@ -52,6 +64,7 @@ const Online: React.FC = () => {
         <div className="grid gap-4">
           {users.map((u) => {
             const isFollowing = me ? u.followers.includes(me._id) : false;
+            const online = isUserOnline(u._id);
             return (
               <div
                 key={u._id}
@@ -65,7 +78,9 @@ const Online: React.FC = () => {
                       u.displayName?.[0]
                     )}
                   </div>
-                  <div className="absolute bottom-0 right-0 h-4 w-4 rounded-full border-2 border-card bg-online" />
+                  {online && (
+                    <div className="absolute bottom-0 right-0 h-4 w-4 rounded-full border-2 border-card bg-online" />
+                  )}
                 </div>
 
                 <div className="flex-1">
