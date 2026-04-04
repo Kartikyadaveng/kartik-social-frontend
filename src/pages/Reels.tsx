@@ -316,6 +316,17 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
             ref={(node) => {
               sectionRefs.current[reel._id] = node;
             }}
+            onPointerUp={(event) => {
+              if ((event.target as HTMLElement).closest("[data-reel-action], input, textarea")) {
+                return;
+              }
+
+              if (event.pointerType === "mouse" && event.button !== 0) {
+                return;
+              }
+
+              togglePlayback(reel._id);
+            }}
             className="relative flex h-[100dvh] min-h-[100dvh] snap-start items-end justify-center overflow-hidden"
           >
             <div className="absolute left-4 right-4 top-4 z-20 h-1 overflow-hidden rounded-full bg-white/20 sm:left-5 sm:right-5">
@@ -326,23 +337,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
             </div>
 
             {resolvedVideoUrl ? (
-              <div
-                onPointerUp={(event) => {
-                  if ((event.target as HTMLElement).closest("[data-reel-action], input, textarea")) {
-                    return;
-                  }
-
-                  if (event.pointerType === "mouse" && event.button !== 0) {
-                    return;
-                  }
-
-                  togglePlayback(reel._id);
-                }}
-                className="absolute inset-0"
-                role="button"
-                tabIndex={0}
-                aria-label={isPaused ? "Play reel" : "Pause reel"}
-              >
+              <div className="absolute inset-0" role="button" tabIndex={0} aria-label={isPaused ? "Play reel" : "Pause reel"}>
                 <video
                   ref={(node) => {
                     videoRefs.current[reel._id] = node;
