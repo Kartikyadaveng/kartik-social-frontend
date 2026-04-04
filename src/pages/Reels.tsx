@@ -371,10 +371,14 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-black/10" />
 
-            {playbackHintReelId === reel._id && (
+            {(isPaused || playbackHintReelId === reel._id) && (
               <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
                 <div className="rounded-full bg-black/40 p-5 backdrop-blur">
-                  {isPaused ? <Play className="h-10 w-10 text-white" /> : <Pause className="h-10 w-10 text-white" />}
+                  {isPaused ? (
+                    <Play className="h-10 w-10 text-white" />
+                  ) : (
+                    <Pause className="h-10 w-10 text-white" />
+                  )}
                 </div>
               </div>
             )}
