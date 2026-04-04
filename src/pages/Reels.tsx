@@ -327,8 +327,12 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
 
             {resolvedVideoUrl ? (
               <div
-                onClick={(event) => {
+                onPointerUp={(event) => {
                   if ((event.target as HTMLElement).closest("[data-reel-action], input, textarea")) {
+                    return;
+                  }
+
+                  if (event.pointerType === "mouse" && event.button !== 0) {
                     return;
                   }
 
