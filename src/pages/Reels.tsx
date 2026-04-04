@@ -59,6 +59,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   onCloseOverlay,
 }) => {
   const [activeReelId, setActiveReelId] = useState<string | null>(null);
+  const [progressState, setProgressState] = useState<Record<string, { currentTime: number; duration: number }>>({});
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -131,6 +132,20 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
         video.play().catch(() => undefined);
       } else {
         video.pause();
+        setProgressState((prev) => {
+          const existing = prev[reel._id];
+          if (!existing || existing.currentTime === 0) {
+            return prev;
+          }
+
+          return {
+            ...prev,
+            [reel._id]: {
+              ...existing,
+              currentTime: 0,
+            },
+          };
+        });
       }
     });
   }, [activeReelId, reels]);
@@ -165,6 +180,10 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
         const isFollowing = Boolean(me && reel.author.followers.includes(me._id));
         const showComments = expandedComments[reel._id] || false;
         const muted = mutedState[reel._id] ?? true;
+        const progress = progressState[reel._id];
+        const progressPercent = progress && progress.duration > 0
+          ? Math.min(100, (progress.currentTime / progress.duration) * 100)
+          : 0;
 
         return (
           <section
@@ -175,6 +194,13 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
             }}
             className="relative flex h-[100dvh] min-h-[100dvh] snap-start items-end justify-center overflow-hidden"
           >
+            <div className="absolute left-4 right-4 top-4 z-20 h-1 overflow-hidden rounded-full bg-white/20 sm:left-5 sm:right-5">
+              <div
+                className="h-full rounded-full bg-white transition-[width] duration-150 ease-linear"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+
             <video
               ref={(node) => {
                 videoRefs.current[reel._id] = node;
@@ -186,10 +212,39 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
               muted={muted}
               controls={false}
               preload="metadata"
+              onLoadedMetadata={(event) => {
+                setProgressState((prev) => ({
+                  ...prev,
+                  [reel._id]: {
+                    currentTime: 0,
+                    duration: event.currentTarget.duration || 0,
+                  },
+                }));
+              }}
+              onTimeUpdate={(event) => {
+                const currentTime = event.currentTarget.currentTime || 0;
+                const duration = event.currentTarget.duration || progressState[reel._id]?.duration || 0;
+                setProgressState((prev) => ({
+                  ...prev,
+                  [reel._id]: {
+                    currentTime,
+                    duration,
+                  },
+                }));
+              }}
+              onEnded={() => {
+                setProgressState((prev) => ({
+                  ...prev,
+                  [reel._id]: {
+                    currentTime: 0,
+                    duration: prev[reel._id]?.duration || 0,
+                  },
+                }));
+              }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-black/10" />
 
-            <div className="absolute right-4 top-4 z-20 flex items-center gap-2 sm:right-5 sm:top-5">
+            <div className="absolute right-4 top-8 z-20 flex items-center gap-2 sm:right-5 sm:top-9">
               <button
                 type="button"
                 onClick={() => {
