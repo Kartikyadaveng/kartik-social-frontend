@@ -62,8 +62,9 @@ export async function apiUpload<T = unknown>(
   });
 
   if (!res.ok) {
-    const error = await res.json().catch(() => ({ message: "Upload failed" }));
-    throw new Error(error.message || `HTTP ${res.status}`);
+    const error = await res.json().catch(() => ({ message: "Upload failed", details: null }));
+    const message = [error.message, error.details].filter(Boolean).join(": ");
+    throw new Error(message || `HTTP ${res.status}`);
   }
 
   return res.json();

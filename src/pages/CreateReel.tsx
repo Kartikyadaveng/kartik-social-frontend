@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { apiUpload } from "@/api/client";
 import { ArrowLeft, Clapperboard, Upload, X } from "lucide-react";
 
+const MAX_REEL_SIZE_BYTES = 100 * 1024 * 1024;
+
 const CreateReel: React.FC = () => {
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -15,6 +17,12 @@ const CreateReel: React.FC = () => {
     const selected = event.target.files?.[0] || null;
     if (selected && !selected.type.startsWith("video/")) {
       window.alert("Please choose a video file for reels.");
+      return;
+    }
+
+    if (selected && selected.size > MAX_REEL_SIZE_BYTES) {
+      window.alert("Please choose a video smaller than 100MB.");
+      event.target.value = "";
       return;
     }
 
@@ -37,11 +45,12 @@ const CreateReel: React.FC = () => {
     try {
       const formData = new FormData();
       formData.append("caption", caption);
-      formData.append("file", file);
-      await apiUpload("/posts", formData);
+      formData.append("video", file);
+      await apiUpload("/reels", formData);
       navigate("/reels");
     } catch (error) {
       console.error("Reel creation failed:", error);
+      window.alert(error instanceof Error ? error.message : "Reel upload failed");
     } finally {
       setLoading(false);
     }

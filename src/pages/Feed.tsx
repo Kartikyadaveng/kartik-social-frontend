@@ -81,9 +81,9 @@ const Feed: React.FC = () => {
     <div className="py-4">
       <div className="mb-6 rounded-[2rem] border border-border/70 bg-[linear-gradient(135deg,rgba(255,163,71,0.16),rgba(255,62,116,0.12))] p-6">
         <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Home Feed</p>
-        <h1 className="mt-2 font-display text-3xl font-bold">Followed creators, shipped fast.</h1>
+        <h1 className="mt-2 font-display text-3xl font-bold">All posts, minus reels.</h1>
         <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          Your feed now loads in pages and keeps pulling the next posts as you scroll.
+          The feed now shows every non-video post in reverse chronological order as you scroll.
         </p>
       </div>
 
@@ -97,7 +97,7 @@ const Feed: React.FC = () => {
         <div className="flex flex-col items-center py-20 text-center">
           <p className="mb-2 font-display text-2xl font-bold gradient-text">Welcome to Kartik Zone</p>
           <p className="max-w-sm text-sm text-muted-foreground">
-            Follow people to see their posts here, or create your first post.
+            No image posts yet. Reels stay in the Reels tab, and feed posts appear here.
           </p>
         </div>
       ) : (
