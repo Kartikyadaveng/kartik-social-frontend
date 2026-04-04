@@ -21,6 +21,15 @@ function getReelVideoUrl(reel: Post): string {
   return reel.video || reel.media.find((item) => item.type === "video")?.url || "";
 }
 
+async function fetchReelsPage(offset: number, limit: number): Promise<PaginatedPosts> {
+  try {
+    return await apiClient<PaginatedPosts>(`/reels?offset=${offset}&limit=${limit}`);
+  } catch (error) {
+    console.error("[reels] Primary endpoint failed, trying fallback:", error);
+    return apiClient<PaginatedPosts>(`/posts/reels?offset=${offset}&limit=${limit}`);
+  }
+}
+
 interface ReelSurfaceProps {
   reels: Post[];
   me?: User | null;
@@ -196,6 +205,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
     >
       {reels.map((reel) => {
         const videoUrl = getReelVideoUrl(reel);
+        const resolvedVideoUrl = videoUrl ? resolveAssetUrl(videoUrl) : "";
         const isLiked = Boolean(me && reel.likes.includes(me._id));
         const isFollowing = Boolean(me && reel.author.followers.includes(me._id));
         const showComments = expandedComments[reel._id] || false;
@@ -221,57 +231,68 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
               />
             </div>
 
-            <video
-              ref={(node) => {
-                videoRefs.current[reel._id] = node;
-              }}
-              src={resolveAssetUrl(videoUrl)}
-              className="absolute inset-0 h-full w-full object-cover"
-              autoPlay
-              loop
-              playsInline
-              muted={muted}
-              controls={false}
-              preload="metadata"
-              onLoadedMetadata={(event) => {
-                const syncedCurrentTime =
-                  overlayMode && reel._id === initialReelId && initialCurrentTime > 0
-                    ? Math.min(initialCurrentTime, event.currentTarget.duration || initialCurrentTime)
+            {resolvedVideoUrl ? (
+              <video
+                ref={(node) => {
+                  videoRefs.current[reel._id] = node;
+                }}
+                src={resolvedVideoUrl}
+                className="absolute inset-0 h-full w-full object-cover"
+                autoPlay
+                loop
+                playsInline
+                muted={muted}
+                controls={false}
+                preload="metadata"
+                onLoadedMetadata={(event) => {
+                  const safeDuration = Number.isFinite(event.currentTarget.duration)
+                    ? event.currentTarget.duration
                     : 0;
+                  const syncedCurrentTime =
+                    overlayMode && reel._id === initialReelId && initialCurrentTime > 0
+                      ? Math.min(initialCurrentTime, safeDuration || initialCurrentTime)
+                      : 0;
 
-                if (syncedCurrentTime > 0) {
-                  event.currentTarget.currentTime = syncedCurrentTime;
-                }
+                  if (syncedCurrentTime > 0) {
+                    event.currentTarget.currentTime = syncedCurrentTime;
+                  }
 
-                setProgressState((prev) => ({
-                  ...prev,
-                  [reel._id]: {
-                    currentTime: syncedCurrentTime,
-                    duration: event.currentTarget.duration || 0,
-                  },
-                }));
-              }}
-              onTimeUpdate={(event) => {
-                const currentTime = event.currentTarget.currentTime || 0;
-                const duration = event.currentTarget.duration || progressState[reel._id]?.duration || 0;
-                setProgressState((prev) => ({
-                  ...prev,
-                  [reel._id]: {
-                    currentTime,
-                    duration,
-                  },
-                }));
-              }}
-              onEnded={() => {
-                setProgressState((prev) => ({
-                  ...prev,
-                  [reel._id]: {
-                    currentTime: 0,
-                    duration: prev[reel._id]?.duration || 0,
-                  },
-                }));
-              }}
-            />
+                  setProgressState((prev) => ({
+                    ...prev,
+                    [reel._id]: {
+                      currentTime: syncedCurrentTime,
+                      duration: safeDuration,
+                    },
+                  }));
+                }}
+                onTimeUpdate={(event) => {
+                  const currentTime = event.currentTarget.currentTime || 0;
+                  const duration = Number.isFinite(event.currentTarget.duration)
+                    ? event.currentTarget.duration
+                    : progressState[reel._id]?.duration || 0;
+                  setProgressState((prev) => ({
+                    ...prev,
+                    [reel._id]: {
+                      currentTime,
+                      duration,
+                    },
+                  }));
+                }}
+                onEnded={() => {
+                  setProgressState((prev) => ({
+                    ...prev,
+                    [reel._id]: {
+                      currentTime: 0,
+                      duration: prev[reel._id]?.duration || 0,
+                    },
+                  }));
+                }}
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center bg-black text-sm text-white/60">
+                Video unavailable
+              </div>
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-black/10" />
 
             <div className="absolute right-4 top-8 z-20 flex items-center gap-2 sm:right-5 sm:top-9">
@@ -455,7 +476,7 @@ const Reels: React.FC = () => {
   }, []);
 
   const loadPage = useCallback(async (offset: number, replace = false) => {
-    const response = await apiClient<PaginatedPosts>(`/reels?offset=${offset}&limit=${PAGE_SIZE}`);
+    const response = await fetchReelsPage(offset, PAGE_SIZE);
     console.log("[reels] API response:", response);
     const validItems = response.items.filter((item) => Boolean(getReelVideoUrl(item)));
     console.log("[reels] Playable reels:", validItems);
