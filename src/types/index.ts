@@ -17,6 +17,7 @@ export interface Post {
   author: User;
   caption: string;
   media: { url: string; type: "image" | "video" }[];
+  video?: string;
   likes: string[];
   comments: Comment[];
   createdAt: string;

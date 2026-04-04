@@ -17,6 +17,10 @@ import {
 
 const PAGE_SIZE = 4;
 
+function getReelVideoUrl(reel: Post): string {
+  return reel.video || reel.media.find((item) => item.type === "video")?.url || "";
+}
+
 interface ReelSurfaceProps {
   reels: Post[];
   me?: User | null;
@@ -191,7 +195,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
       }`}
     >
       {reels.map((reel) => {
-        const video = reel.media.find((item) => item.type === "video") || reel.media[0];
+        const videoUrl = getReelVideoUrl(reel);
         const isLiked = Boolean(me && reel.likes.includes(me._id));
         const isFollowing = Boolean(me && reel.author.followers.includes(me._id));
         const showComments = expandedComments[reel._id] || false;
@@ -221,8 +225,9 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
               ref={(node) => {
                 videoRefs.current[reel._id] = node;
               }}
-              src={resolveAssetUrl(video?.url)}
+              src={resolveAssetUrl(videoUrl)}
               className="absolute inset-0 h-full w-full object-cover"
+              autoPlay
               loop
               playsInline
               muted={muted}
@@ -427,6 +432,7 @@ const Reels: React.FC = () => {
   const [reels, setReels] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [nextOffset, setNextOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({});
@@ -450,14 +456,19 @@ const Reels: React.FC = () => {
 
   const loadPage = useCallback(async (offset: number, replace = false) => {
     const response = await apiClient<PaginatedPosts>(`/reels?offset=${offset}&limit=${PAGE_SIZE}`);
+    console.log("[reels] API response:", response);
+    const validItems = response.items.filter((item) => Boolean(getReelVideoUrl(item)));
+    console.log("[reels] Playable reels:", validItems);
+
     if (replace) {
-      setReels(response.items);
+      setReels(validItems);
     } else {
-      mergeReels(response.items);
+      mergeReels(validItems);
     }
 
     setNextOffset(response.nextOffset);
     setHasMore(response.hasMore);
+    setLoadError(null);
   }, [mergeReels]);
 
   useEffect(() => {
@@ -465,6 +476,7 @@ const Reels: React.FC = () => {
       .catch(() => {
         setReels([]);
         setHasMore(false);
+        setLoadError("Unable to load reels right now.");
       })
       .finally(() => setLoading(false));
   }, [loadPage]);
@@ -547,7 +559,9 @@ const Reels: React.FC = () => {
 
     setLoadingMore(true);
     loadPage(nextOffset)
-      .catch(() => undefined)
+      .catch(() => {
+        setLoadError("Unable to load more reels right now.");
+      })
       .finally(() => setLoadingMore(false));
   }, [hasMore, loadPage, loading, loadingMore, nextOffset]);
 
@@ -604,9 +618,14 @@ const Reels: React.FC = () => {
     setExpandedComments((prev) => ({ ...prev, [reelId]: !prev[reelId] }));
   };
 
-  const emptyState = useMemo(() => reels.length === 0 && !loading, [loading, reels.length]);
-  const currentReelId = overlayActiveReelId || overlayReelId || pageActiveReelId || reels[0]?._id || null;
-  const currentReelIndex = currentReelId ? reels.findIndex((reel) => reel._id === currentReelId) : -1;
+  const playableReels = useMemo(
+    () => reels.filter((reel) => Boolean(getReelVideoUrl(reel))),
+    [reels]
+  );
+  const emptyState = useMemo(() => playableReels.length === 0 && !loading, [loading, playableReels.length]);
+  const currentReelId =
+    overlayActiveReelId || overlayReelId || pageActiveReelId || playableReels[0]?._id || null;
+  const currentReelIndex = currentReelId ? playableReels.findIndex((reel) => reel._id === currentReelId) : -1;
 
   if (loading) {
     return (
@@ -619,9 +638,11 @@ const Reels: React.FC = () => {
   if (emptyState) {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center text-center">
-        <p className="font-display text-3xl font-bold gradient-text">No reels yet</p>
+        <p className="font-display text-3xl font-bold gradient-text">
+          {loadError ? "Reels unavailable" : "No reels yet"}
+        </p>
         <p className="mt-3 max-w-md text-sm text-muted-foreground">
-          Upload a video post and it will appear here as a full-screen reel.
+          {loadError || "Upload a video post and it will appear here as a full-screen reel."}
         </p>
       </div>
     );
@@ -642,7 +663,7 @@ const Reels: React.FC = () => {
 
         {!overlayReelId && (
           <ReelSurface
-            reels={reels}
+            reels={playableReels}
             me={me}
             mutedState={mutedState}
             expandedComments={expandedComments}
@@ -677,10 +698,10 @@ const Reels: React.FC = () => {
       {overlayReelId && (
         <div className="fixed inset-0 z-[80] bg-black">
           <div className="pointer-events-none absolute left-4 top-4 z-[90] rounded-full bg-black/35 px-3 py-1 text-xs font-semibold text-white/80 backdrop-blur sm:left-5 sm:top-5">
-            {currentReelIndex >= 0 ? `${currentReelIndex + 1} / ${reels.length}` : `${reels.length}`}
+            {currentReelIndex >= 0 ? `${currentReelIndex + 1} / ${playableReels.length}` : `${playableReels.length}`}
           </div>
           <ReelSurface
-            reels={reels}
+            reels={playableReels}
             me={me}
             mutedState={mutedState}
             expandedComments={expandedComments}
