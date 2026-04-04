@@ -10,6 +10,7 @@ import Signup from "@/pages/Signup";
 import Profile from "@/pages/Profile";
 import Messages from "@/pages/Messages";
 import Explore from "@/pages/Explore";
+import Reels from "@/pages/Reels";
 import Online from "@/pages/Online";
 import CreatePost from "@/pages/CreatePost";
 import NotFound from "@/pages/NotFound";
@@ -43,6 +44,7 @@ const App = () => (
               <Route path="/profile/:id" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
               <Route path="/explore" element={<ProtectedRoute><Explore /></ProtectedRoute>} />
+              <Route path="/reels" element={<ProtectedRoute><Reels /></ProtectedRoute>} />
               <Route path="/online" element={<ProtectedRoute><Online /></ProtectedRoute>} />
               <Route path="/create" element={<ProtectedRoute><CreatePost /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />

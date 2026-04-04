@@ -11,11 +11,13 @@ import {
   Globe,
   LogOut,
   Flame,
+  Clapperboard,
 } from "lucide-react";
 
 const navItems = [
   { to: "/", icon: Home, label: "Feed" },
   { to: "/explore", icon: Search, label: "Explore" },
+  { to: "/reels", icon: Clapperboard, label: "Reels" },
   { to: "/create", icon: PlusSquare, label: "Create" },
   { to: "/messages", icon: MessageCircle, label: "Messages" },
   { to: "/online", icon: Globe, label: "Online" },
@@ -103,7 +105,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 <div className="mt-5 rounded-2xl bg-secondary/60 p-4">
                   <p className="text-xs uppercase tracking-[0.24em] text-primary/80">Fast Path</p>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Feed, profiles, likes, comments, follow actions, search, and DMs are wired into one in-memory backend.
+                    Feed, reels, profiles, likes, comments, follow actions, search, and DMs are wired into one backend.
                   </p>
                 </div>
               </div>
