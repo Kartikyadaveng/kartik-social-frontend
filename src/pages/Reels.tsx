@@ -27,6 +27,7 @@ interface ReelSurfaceProps {
   loadingMore: boolean;
   overlayMode: boolean;
   initialReelId?: string | null;
+  initialCurrentTime?: number;
   onLoadMore: () => void;
   onToggleMute: (reelId: string) => void;
   onToggleComments: (reelId: string) => void;
@@ -34,8 +35,9 @@ interface ReelSurfaceProps {
   onLike: (reelId: string) => void;
   onComment: (reelId: string) => void;
   onFollow: (authorId: string) => void;
-  onOpenOverlay: (reelId: string) => void;
+  onOpenOverlay: (reelId: string, currentTime: number) => void;
   onCloseOverlay: () => void;
+  onActiveReelChange?: (reelId: string | null) => void;
 }
 
 const ReelSurface: React.FC<ReelSurfaceProps> = ({
@@ -48,6 +50,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   loadingMore,
   overlayMode,
   initialReelId,
+  initialCurrentTime = 0,
   onLoadMore,
   onToggleMute,
   onToggleComments,
@@ -57,6 +60,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   onFollow,
   onOpenOverlay,
   onCloseOverlay,
+  onActiveReelChange,
 }) => {
   const [activeReelId, setActiveReelId] = useState<string | null>(null);
   const [progressState, setProgressState] = useState<Record<string, { currentTime: number; duration: number }>>({});
@@ -122,6 +126,10 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   }, [reels]);
 
   useEffect(() => {
+    onActiveReelChange?.(activeReelId);
+  }, [activeReelId, onActiveReelChange]);
+
+  useEffect(() => {
     reels.forEach((reel) => {
       const video = videoRefs.current[reel._id];
       if (!video) {
@@ -149,6 +157,14 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
       }
     });
   }, [activeReelId, reels]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(videoRefs.current).forEach((video) => {
+        video?.pause();
+      });
+    };
+  }, []);
 
   useEffect(() => {
     if (!initialReelId) {
@@ -213,10 +229,19 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
               controls={false}
               preload="metadata"
               onLoadedMetadata={(event) => {
+                const syncedCurrentTime =
+                  overlayMode && reel._id === initialReelId && initialCurrentTime > 0
+                    ? Math.min(initialCurrentTime, event.currentTarget.duration || initialCurrentTime)
+                    : 0;
+
+                if (syncedCurrentTime > 0) {
+                  event.currentTarget.currentTime = syncedCurrentTime;
+                }
+
                 setProgressState((prev) => ({
                   ...prev,
                   [reel._id]: {
-                    currentTime: 0,
+                    currentTime: syncedCurrentTime,
                     duration: event.currentTarget.duration || 0,
                   },
                 }));
@@ -253,7 +278,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                     return;
                   }
 
-                  onOpenOverlay(reel._id);
+                  onOpenOverlay(reel._id, videoRefs.current[reel._id]?.currentTime || 0);
                 }}
                 className="rounded-full bg-black/35 p-3 backdrop-blur transition hover:bg-black/55"
                 aria-label={overlayMode ? "Close reels viewer" : "Open reels viewer"}
@@ -408,6 +433,9 @@ const Reels: React.FC = () => {
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [mutedState, setMutedState] = useState<Record<string, boolean>>({});
   const [overlayReelId, setOverlayReelId] = useState<string | null>(null);
+  const [overlayStartTime, setOverlayStartTime] = useState(0);
+  const [pageActiveReelId, setPageActiveReelId] = useState<string | null>(null);
+  const [overlayActiveReelId, setOverlayActiveReelId] = useState<string | null>(null);
 
   const mergeReels = useCallback((incoming: Post[]) => {
     setReels((prev) => {
@@ -451,6 +479,57 @@ const Reels: React.FC = () => {
       document.body.style.overflow = "";
     };
   }, [overlayReelId]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        Boolean(target)
+        && (
+          target?.tagName === "INPUT"
+          || target?.tagName === "TEXTAREA"
+          || target?.isContentEditable
+        );
+
+      if (isTyping) {
+        return;
+      }
+
+      if (event.key === "Escape" && overlayReelId) {
+        event.preventDefault();
+        setOverlayReelId(null);
+        setOverlayStartTime(0);
+        setOverlayActiveReelId(null);
+        return;
+      }
+
+      if (event.key.toLowerCase() !== "f") {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (overlayReelId) {
+        setOverlayReelId(null);
+        setOverlayStartTime(0);
+        setOverlayActiveReelId(null);
+        return;
+      }
+
+      const focusedReelId = pageActiveReelId || reels[0]?._id || null;
+      if (!focusedReelId) {
+        return;
+      }
+
+      setOverlayReelId(focusedReelId);
+      setOverlayStartTime(0);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [overlayReelId, pageActiveReelId, reels]);
 
   const handleLoadMore = useCallback(() => {
     if (loading || loadingMore || !hasMore) {
@@ -517,6 +596,8 @@ const Reels: React.FC = () => {
   };
 
   const emptyState = useMemo(() => reels.length === 0 && !loading, [loading, reels.length]);
+  const currentReelId = overlayActiveReelId || overlayReelId || pageActiveReelId || reels[0]?._id || null;
+  const currentReelIndex = currentReelId ? reels.findIndex((reel) => reel._id === currentReelId) : -1;
 
   if (loading) {
     return (
@@ -550,31 +631,43 @@ const Reels: React.FC = () => {
           </Link>
         </div>
 
-        <ReelSurface
-          reels={reels}
-          me={me}
-          mutedState={mutedState}
-          expandedComments={expandedComments}
-          commentDrafts={commentDrafts}
-          hasMore={hasMore}
-          loadingMore={loadingMore}
-          overlayMode={false}
-          onLoadMore={handleLoadMore}
-          onToggleMute={toggleMute}
-          onToggleComments={toggleComments}
-          onCommentDraftChange={(reelId, value) =>
-            setCommentDrafts((prev) => ({ ...prev, [reelId]: value }))
-          }
-          onLike={handleLike}
-          onComment={handleComment}
-          onFollow={handleFollow}
-          onOpenOverlay={setOverlayReelId}
-          onCloseOverlay={() => setOverlayReelId(null)}
-        />
+        {!overlayReelId && (
+          <ReelSurface
+            reels={reels}
+            me={me}
+            mutedState={mutedState}
+            expandedComments={expandedComments}
+            commentDrafts={commentDrafts}
+            hasMore={hasMore}
+            loadingMore={loadingMore}
+            overlayMode={false}
+            onLoadMore={handleLoadMore}
+            onToggleMute={toggleMute}
+            onToggleComments={toggleComments}
+            onCommentDraftChange={(reelId, value) =>
+              setCommentDrafts((prev) => ({ ...prev, [reelId]: value }))
+            }
+            onLike={handleLike}
+            onComment={handleComment}
+            onFollow={handleFollow}
+            onOpenOverlay={(reelId, currentTime) => {
+              setOverlayReelId(reelId);
+              setOverlayStartTime(currentTime);
+            }}
+            onCloseOverlay={() => {
+              setOverlayReelId(null);
+              setOverlayStartTime(0);
+            }}
+            onActiveReelChange={setPageActiveReelId}
+          />
+        )}
       </div>
 
       {overlayReelId && (
         <div className="fixed inset-0 z-[80] bg-black">
+          <div className="pointer-events-none absolute left-4 top-4 z-[90] rounded-full bg-black/35 px-3 py-1 text-xs font-semibold text-white/80 backdrop-blur sm:left-5 sm:top-5">
+            {currentReelIndex >= 0 ? `${currentReelIndex + 1} / ${reels.length}` : `${reels.length}`}
+          </div>
           <ReelSurface
             reels={reels}
             me={me}
@@ -585,6 +678,7 @@ const Reels: React.FC = () => {
             loadingMore={loadingMore}
             overlayMode
             initialReelId={overlayReelId}
+            initialCurrentTime={overlayStartTime}
             onLoadMore={handleLoadMore}
             onToggleMute={toggleMute}
             onToggleComments={toggleComments}
@@ -594,8 +688,16 @@ const Reels: React.FC = () => {
             onLike={handleLike}
             onComment={handleComment}
             onFollow={handleFollow}
-            onOpenOverlay={setOverlayReelId}
-            onCloseOverlay={() => setOverlayReelId(null)}
+            onOpenOverlay={(reelId, currentTime) => {
+              setOverlayReelId(reelId);
+              setOverlayStartTime(currentTime);
+            }}
+            onCloseOverlay={() => {
+              setOverlayReelId(null);
+              setOverlayStartTime(0);
+              setOverlayActiveReelId(null);
+            }}
+            onActiveReelChange={setOverlayActiveReelId}
           />
         </div>
       )}
