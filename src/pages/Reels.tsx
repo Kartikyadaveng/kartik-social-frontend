@@ -205,6 +205,48 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
     };
   }, []);
 
+  const togglePlayback = useCallback((reelId: string) => {
+    const video = videoRefs.current[reelId];
+    if (!video) {
+      return;
+    }
+
+    if (video.paused) {
+      setPausedState((prev) => ({ ...prev, [reelId]: false }));
+      video.play().catch(() => undefined);
+    } else {
+      video.pause();
+      setPausedState((prev) => ({ ...prev, [reelId]: true }));
+    }
+
+    setPlaybackHintReelId(reelId);
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        Boolean(target)
+        && (
+          target.tagName === "INPUT"
+          || target.tagName === "TEXTAREA"
+          || target.isContentEditable
+        );
+
+      if (isTyping || event.code !== "Space" || !activeReelId) {
+        return;
+      }
+
+      event.preventDefault();
+      togglePlayback(activeReelId);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeReelId, togglePlayback]);
+
   useEffect(() => {
     if (!playbackHintReelId) {
       return;
@@ -279,20 +321,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                     return;
                   }
 
-                  const video = videoRefs.current[reel._id];
-                  if (!video) {
-                    return;
-                  }
-
-                  if (video.paused) {
-                    setPausedState((prev) => ({ ...prev, [reel._id]: false }));
-                    video.play().catch(() => undefined);
-                  } else {
-                    video.pause();
-                    setPausedState((prev) => ({ ...prev, [reel._id]: true }));
-                  }
-
-                  setPlaybackHintReelId(reel._id);
+                  togglePlayback(reel._id);
                 }}
                 className="absolute inset-0"
                 role="button"
