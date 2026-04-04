@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { apiUpload } from "@/api/client";
-import { ImagePlus, Film, X, Upload } from "lucide-react";
+import { ImagePlus, Film, X, Upload, ArrowRight } from "lucide-react";
 
 const CreatePost: React.FC = () => {
   const navigate = useNavigate();
@@ -48,6 +48,29 @@ const CreatePost: React.FC = () => {
       <div className="mb-8 rounded-[2rem] border border-border/70 bg-[linear-gradient(135deg,rgba(255,163,71,0.14),rgba(255,62,116,0.12))] p-6">
         <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Create</p>
         <h1 className="mt-2 font-display text-3xl font-bold">Share one strong post.</h1>
+      </div>
+
+      <div className="mb-6 grid gap-4 md:grid-cols-2">
+        <div className="rounded-[1.75rem] border border-border/70 bg-card/80 p-5">
+          <p className="text-xs uppercase tracking-[0.24em] text-primary/80">Post Upload</p>
+          <h2 className="mt-2 font-display text-2xl font-bold">Photos or videos for the feed</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Use this composer for regular feed posts.
+          </p>
+        </div>
+        <Link
+          to="/create-reel"
+          className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(135deg,rgba(255,111,60,0.18),rgba(255,40,120,0.16))] p-5 transition-all hover:-translate-y-1 hover:border-primary/60"
+        >
+          <p className="text-xs uppercase tracking-[0.24em] text-primary/80">Reels Upload</p>
+          <h2 className="mt-2 font-display text-2xl font-bold">Vertical videos for Reels</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Upload a video here and it will appear in the Reels feed.
+          </p>
+          <div className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+            Open reel uploader <ArrowRight className="h-4 w-4" />
+          </div>
+        </Link>
       </div>
 
       <div className="glass-card rounded-xl p-6 space-y-6">

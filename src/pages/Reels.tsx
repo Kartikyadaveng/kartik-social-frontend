@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { PaginatedPosts, Post, User } from "@/types";
-import { Heart, Loader2, MessageCircle, UserPlus, Volume2, VolumeX } from "lucide-react";
+import { Heart, Loader2, MessageCircle, Plus, UserPlus, Volume2, VolumeX } from "lucide-react";
 
 const PAGE_SIZE = 4;
 
@@ -184,6 +185,16 @@ const Reels: React.FC = () => {
 
   return (
     <div className="-mx-4 -my-6 h-[calc(100vh-1rem)] overflow-y-auto bg-black text-white snap-y snap-mandatory md:rounded-[2rem]">
+      <div className="pointer-events-none fixed right-8 top-24 z-30 hidden md:block">
+        <Link
+          to="/create-reel"
+          className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black shadow-[0_18px_60px_rgba(0,0,0,0.35)]"
+        >
+          <Plus className="h-4 w-4" />
+          Upload Reel
+        </Link>
+      </div>
+
       {reels.map((reel) => {
         const video = reel.media.find((item) => item.type === "video") || reel.media[0];
         const isLiked = Boolean(me && reel.likes.includes(me._id));
