@@ -8,6 +8,8 @@ import {
   Loader2,
   Maximize,
   MessageCircle,
+  Pause,
+  Play,
   Plus,
   UserPlus,
   Volume2,
@@ -77,6 +79,8 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
 }) => {
   const [activeReelId, setActiveReelId] = useState<string | null>(null);
   const [progressState, setProgressState] = useState<Record<string, { currentTime: number; duration: number }>>({});
+  const [pausedState, setPausedState] = useState<Record<string, boolean>>({});
+  const [playbackHintReelId, setPlaybackHintReelId] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -150,7 +154,9 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
       }
 
       if (reel._id === activeReelId) {
-        video.play().catch(() => undefined);
+        if (!pausedState[reel._id]) {
+          video.play().catch(() => undefined);
+        }
       } else {
         video.pause();
         setProgressState((prev) => {
@@ -169,6 +175,26 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
         });
       }
     });
+  }, [activeReelId, pausedState, reels]);
+
+  useEffect(() => {
+    if (!activeReelId) {
+      return;
+    }
+
+    const activeIndex = reels.findIndex((reel) => reel._id === activeReelId);
+    const nextReel = activeIndex >= 0 ? reels[activeIndex + 1] : null;
+    if (!nextReel) {
+      return;
+    }
+
+    const nextVideo = videoRefs.current[nextReel._id];
+    if (!nextVideo) {
+      return;
+    }
+
+    nextVideo.preload = "auto";
+    nextVideo.load();
   }, [activeReelId, reels]);
 
   useEffect(() => {
@@ -178,6 +204,20 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
       });
     };
   }, []);
+
+  useEffect(() => {
+    if (!playbackHintReelId) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setPlaybackHintReelId(null);
+    }, 650);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [playbackHintReelId]);
 
   useEffect(() => {
     if (!initialReelId) {
@@ -210,6 +250,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
         const isFollowing = Boolean(me && reel.author.followers.includes(me._id));
         const showComments = expandedComments[reel._id] || false;
         const muted = mutedState[reel._id] ?? true;
+        const isPaused = pausedState[reel._id] ?? false;
         const progress = progressState[reel._id];
         const progressPercent = progress && progress.duration > 0
           ? Math.min(100, (progress.currentTime / progress.duration) * 100)
@@ -232,68 +273,111 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
             </div>
 
             {resolvedVideoUrl ? (
-              <video
-                ref={(node) => {
-                  videoRefs.current[reel._id] = node;
-                }}
-                src={resolvedVideoUrl}
-                className="absolute inset-0 h-full w-full object-cover"
-                autoPlay
-                loop
-                playsInline
-                muted={muted}
-                controls={false}
-                preload="metadata"
-                onLoadedMetadata={(event) => {
-                  const safeDuration = Number.isFinite(event.currentTarget.duration)
-                    ? event.currentTarget.duration
-                    : 0;
-                  const syncedCurrentTime =
-                    overlayMode && reel._id === initialReelId && initialCurrentTime > 0
-                      ? Math.min(initialCurrentTime, safeDuration || initialCurrentTime)
-                      : 0;
-
-                  if (syncedCurrentTime > 0) {
-                    event.currentTarget.currentTime = syncedCurrentTime;
+              <div
+                onClick={(event) => {
+                  if ((event.target as HTMLElement).closest("[data-reel-action], input, textarea")) {
+                    return;
                   }
 
-                  setProgressState((prev) => ({
-                    ...prev,
-                    [reel._id]: {
-                      currentTime: syncedCurrentTime,
-                      duration: safeDuration,
-                    },
-                  }));
+                  const video = videoRefs.current[reel._id];
+                  if (!video) {
+                    return;
+                  }
+
+                  if (video.paused) {
+                    setPausedState((prev) => ({ ...prev, [reel._id]: false }));
+                    video.play().catch(() => undefined);
+                  } else {
+                    video.pause();
+                    setPausedState((prev) => ({ ...prev, [reel._id]: true }));
+                  }
+
+                  setPlaybackHintReelId(reel._id);
                 }}
-                onTimeUpdate={(event) => {
-                  const currentTime = event.currentTarget.currentTime || 0;
-                  const duration = Number.isFinite(event.currentTarget.duration)
-                    ? event.currentTarget.duration
-                    : progressState[reel._id]?.duration || 0;
-                  setProgressState((prev) => ({
-                    ...prev,
-                    [reel._id]: {
-                      currentTime,
-                      duration,
-                    },
-                  }));
-                }}
-                onEnded={() => {
-                  setProgressState((prev) => ({
-                    ...prev,
-                    [reel._id]: {
-                      currentTime: 0,
-                      duration: prev[reel._id]?.duration || 0,
-                    },
-                  }));
-                }}
-              />
+                className="absolute inset-0"
+                role="button"
+                tabIndex={0}
+                aria-label={isPaused ? "Play reel" : "Pause reel"}
+              >
+                <video
+                  ref={(node) => {
+                    videoRefs.current[reel._id] = node;
+                  }}
+                  src={resolvedVideoUrl}
+                  className="absolute inset-0 h-full w-full object-cover"
+                  autoPlay
+                  loop
+                  playsInline
+                  muted={muted}
+                  controls={false}
+                  preload={activeReelId === reel._id ? "auto" : "metadata"}
+                  onLoadedMetadata={(event) => {
+                    const safeDuration = Number.isFinite(event.currentTarget.duration)
+                      ? event.currentTarget.duration
+                      : 0;
+                    const syncedCurrentTime =
+                      overlayMode && reel._id === initialReelId && initialCurrentTime > 0
+                        ? Math.min(initialCurrentTime, safeDuration || initialCurrentTime)
+                        : 0;
+
+                    if (syncedCurrentTime > 0) {
+                      event.currentTarget.currentTime = syncedCurrentTime;
+                    }
+
+                    setProgressState((prev) => ({
+                      ...prev,
+                      [reel._id]: {
+                        currentTime: syncedCurrentTime,
+                        duration: safeDuration,
+                      },
+                    }));
+                  }}
+                  onTimeUpdate={(event) => {
+                    const currentTime = event.currentTarget.currentTime || 0;
+                    const duration = Number.isFinite(event.currentTarget.duration)
+                      ? event.currentTarget.duration
+                      : progressState[reel._id]?.duration || 0;
+                    setProgressState((prev) => ({
+                      ...prev,
+                      [reel._id]: {
+                        currentTime,
+                        duration,
+                      },
+                    }));
+                  }}
+                  onPlay={() => {
+                    setPausedState((prev) => ({ ...prev, [reel._id]: false }));
+                  }}
+                  onPause={() => {
+                    if (activeReelId === reel._id) {
+                      setPausedState((prev) => ({ ...prev, [reel._id]: true }));
+                    }
+                  }}
+                  onEnded={() => {
+                    setProgressState((prev) => ({
+                      ...prev,
+                      [reel._id]: {
+                        currentTime: 0,
+                        duration: prev[reel._id]?.duration || 0,
+                      },
+                    }));
+                  }}
+                />
+              </div>
             ) : (
               <div className="absolute inset-0 flex items-center justify-center bg-black text-sm text-white/60">
                 Video unavailable
               </div>
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-black/10" />
+
+            {playbackHintReelId === reel._id && (
+              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+                <div className="rounded-full bg-black/40 p-5 backdrop-blur">
+                  {isPaused ? <Play className="h-10 w-10 text-white" /> : <Pause className="h-10 w-10 text-white" />}
+                </div>
+              </div>
+            )}
 
             <div className="absolute right-4 top-8 z-20 flex items-center gap-2 sm:right-5 sm:top-9">
               <button
@@ -306,6 +390,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
 
                   onOpenOverlay(reel._id, videoRefs.current[reel._id]?.currentTime || 0);
                 }}
+                data-reel-action
                 className="rounded-full bg-black/35 p-3 backdrop-blur transition hover:bg-black/55"
                 aria-label={overlayMode ? "Close reels viewer" : "Open reels viewer"}
               >
@@ -315,6 +400,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
               <button
                 type="button"
                 onClick={() => onToggleMute(reel._id)}
+                data-reel-action
                 className="rounded-full bg-black/35 p-3 backdrop-blur transition hover:bg-black/55"
                 aria-label={muted ? "Unmute reel" : "Mute reel"}
               >
@@ -345,6 +431,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                   {me?._id !== reel.author._id && (
                     <button
                       onClick={() => onFollow(reel.author._id)}
+                      data-reel-action
                       className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
                         isFollowing ? "bg-white/15 text-white" : "bg-white text-black"
                       }`}
@@ -359,6 +446,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                 <div className="rounded-[1.5rem] bg-black/35 p-3 backdrop-blur-md">
                   <button
                     onClick={() => onToggleComments(reel._id)}
+                    data-reel-action
                     className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/70"
                   >
                     Comments {reel.comments.length > 0 ? `(${reel.comments.length})` : ""}
@@ -393,6 +481,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                     />
                     <button
                       onClick={() => onComment(reel._id)}
+                      data-reel-action
                       className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black"
                     >
                       Post
@@ -404,6 +493,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
               <div className="flex shrink-0 flex-col items-center gap-5 pb-2">
                 <button
                   onClick={() => onLike(reel._id)}
+                  data-reel-action
                   className="flex flex-col items-center gap-1 text-white"
                 >
                   <div className="rounded-full bg-white/10 p-3 backdrop-blur">
@@ -414,6 +504,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
 
                 <button
                   onClick={() => onToggleComments(reel._id)}
+                  data-reel-action
                   className="flex flex-col items-center gap-1 text-white"
                 >
                   <div className="rounded-full bg-white/10 p-3 backdrop-blur">
@@ -425,6 +516,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                 {me?._id !== reel.author._id && (
                   <button
                     onClick={() => onFollow(reel.author._id)}
+                    data-reel-action
                     className="flex flex-col items-center gap-1 text-white"
                   >
                     <div className="rounded-full bg-white/10 p-3 backdrop-blur">
