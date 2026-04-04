@@ -12,6 +12,7 @@ import {
   LogOut,
   Flame,
   Clapperboard,
+  Sparkles,
 } from "lucide-react";
 
 const navItems = [
@@ -19,6 +20,7 @@ const navItems = [
   { to: "/explore", icon: Search, label: "Explore" },
   { to: "/reels", icon: Clapperboard, label: "Reels" },
   { to: "/create", icon: PlusSquare, label: "Create" },
+  { to: "/ai", icon: Sparkles, label: "AI" },
   { to: "/messages", icon: MessageCircle, label: "Messages" },
   { to: "/online", icon: Globe, label: "Online" },
 ];

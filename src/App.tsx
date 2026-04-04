@@ -14,6 +14,7 @@ import Reels from "@/pages/Reels";
 import Online from "@/pages/Online";
 import CreatePost from "@/pages/CreatePost";
 import CreateReel from "@/pages/CreateReel";
+import AiStudio from "@/pages/AiStudio";
 import NotFound from "@/pages/NotFound";
 import { Loader2 } from "lucide-react";
 
@@ -49,6 +50,7 @@ const App = () => (
               <Route path="/online" element={<ProtectedRoute><Online /></ProtectedRoute>} />
               <Route path="/create" element={<ProtectedRoute><CreatePost /></ProtectedRoute>} />
               <Route path="/create-reel" element={<ProtectedRoute><CreateReel /></ProtectedRoute>} />
+              <Route path="/ai" element={<ProtectedRoute><AiStudio /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </PresenceProvider>
