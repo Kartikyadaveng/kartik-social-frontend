@@ -3,9 +3,34 @@ import { Link } from "react-router-dom";
 import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { PaginatedPosts, Post, User } from "@/types";
-import { Heart, Loader2, MessageCircle, Plus, UserPlus, Volume2, VolumeX } from "lucide-react";
+import {
+  Heart,
+  Loader2,
+  Maximize,
+  MessageCircle,
+  Minimize,
+  Plus,
+  UserPlus,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 
 const PAGE_SIZE = 4;
+
+type FullscreenCapableElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
+
+type FullscreenCapableVideo = HTMLVideoElement & {
+  webkitEnterFullscreen?: () => void;
+};
+
+declare global {
+  interface Document {
+    webkitFullscreenElement?: Element | null;
+    webkitExitFullscreen?: () => Promise<void> | void;
+  }
+}
 
 const Reels: React.FC = () => {
   const { user: me } = useAuth();
@@ -15,11 +40,13 @@ const Reels: React.FC = () => {
   const [nextOffset, setNextOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [activeReelId, setActiveReelId] = useState<string | null>(null);
+  const [fullscreenReelId, setFullscreenReelId] = useState<string | null>(null);
   const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [mutedState, setMutedState] = useState<Record<string, boolean>>({});
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const reelRefs = useRef<Record<string, HTMLElement | null>>({});
 
   const mergeReels = useCallback((incoming: Post[]) => {
     setReels((prev) => {
@@ -115,6 +142,26 @@ const Reels: React.FC = () => {
     });
   }, [activeReelId, reels]);
 
+  useEffect(() => {
+    const syncFullscreenState = () => {
+      const fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!(fullscreenElement instanceof HTMLElement)) {
+        setFullscreenReelId(null);
+        return;
+      }
+
+      setFullscreenReelId(fullscreenElement.dataset.reelId || null);
+    };
+
+    document.addEventListener("fullscreenchange", syncFullscreenState);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenState as EventListener);
+
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreenState);
+      document.removeEventListener("webkitfullscreenchange", syncFullscreenState as EventListener);
+    };
+  }, []);
+
   const patchReel = useCallback((updated: Post) => {
     setReels((prev) => prev.map((reel) => (reel._id === updated._id ? updated : reel)));
   }, []);
@@ -162,6 +209,51 @@ const Reels: React.FC = () => {
     setMutedState((prev) => ({ ...prev, [reelId]: !prev[reelId] }));
   };
 
+  const toggleFullscreen = async (reelId: string) => {
+    const container = reelRefs.current[reelId] as FullscreenCapableElement | null;
+    const video = videoRefs.current[reelId] as FullscreenCapableVideo | null;
+    const activeFullscreenElement = document.fullscreenElement || document.webkitFullscreenElement;
+    const isCurrentReelFullscreen = activeFullscreenElement instanceof HTMLElement
+      && activeFullscreenElement.dataset.reelId === reelId;
+
+    try {
+      if (isCurrentReelFullscreen) {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+          return;
+        }
+
+        if (document.webkitExitFullscreen) {
+          await document.webkitExitFullscreen();
+        }
+
+        return;
+      }
+
+      if (container?.requestFullscreen) {
+        await container.requestFullscreen();
+        return;
+      }
+
+      if (container?.webkitRequestFullscreen) {
+        await container.webkitRequestFullscreen();
+        return;
+      }
+
+      if (video?.requestFullscreen) {
+        await video.requestFullscreen();
+        return;
+      }
+
+      if (video?.webkitEnterFullscreen) {
+        video.webkitEnterFullscreen();
+        setFullscreenReelId(reelId);
+      }
+    } catch (error) {
+      console.error("[reels] Fullscreen toggle failed:", error);
+    }
+  };
+
   const emptyState = useMemo(() => reels.length === 0 && !loading, [loading, reels.length]);
 
   if (loading) {
@@ -206,6 +298,9 @@ const Reels: React.FC = () => {
           <section
             key={reel._id}
             data-reel-id={reel._id}
+            ref={(node) => {
+              reelRefs.current[reel._id] = node;
+            }}
             className="relative flex h-[calc(100vh-1rem)] snap-start items-end justify-center overflow-hidden"
           >
             <video
@@ -222,13 +317,28 @@ const Reels: React.FC = () => {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-black/10" />
 
-            <button
-              type="button"
-              onClick={() => toggleMute(reel._id)}
-              className="absolute right-5 top-5 z-10 rounded-full bg-black/35 p-3 backdrop-blur"
-            >
-              {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-            </button>
+            <div className="absolute right-5 top-5 z-10 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => toggleFullscreen(reel._id)}
+                className="rounded-full bg-black/35 p-3 backdrop-blur transition hover:bg-black/55"
+                aria-label={fullscreenReelId === reel._id ? "Exit fullscreen" : "Enter fullscreen"}
+              >
+                {fullscreenReelId === reel._id ? (
+                  <Minimize className="h-5 w-5" />
+                ) : (
+                  <Maximize className="h-5 w-5" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleMute(reel._id)}
+                className="rounded-full bg-black/35 p-3 backdrop-blur transition hover:bg-black/55"
+              >
+                {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+              </button>
+            </div>
 
             <div className="relative z-10 flex w-full items-end justify-between gap-4 p-5 pb-8">
               <div className="max-w-[calc(100%-5.5rem)] space-y-3">
