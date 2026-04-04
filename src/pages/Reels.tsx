@@ -143,6 +143,12 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   }, [reels]);
 
   useEffect(() => {
+    if (!activeReelId && reels.length > 0) {
+      setActiveReelId(initialReelId || reels[0]?._id || null);
+    }
+  }, [activeReelId, initialReelId, reels]);
+
+  useEffect(() => {
     onActiveReelChange?.(activeReelId);
   }, [activeReelId, onActiveReelChange]);
 
@@ -233,7 +239,12 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
           || target.isContentEditable
         );
 
-      if (isTyping || event.code !== "Space" || !activeReelId) {
+      const isSpaceKey =
+        event.code === "Space"
+        || event.key === " "
+        || event.key === "Spacebar";
+
+      if (isTyping || !isSpaceKey || !activeReelId) {
         return;
       }
 
@@ -241,9 +252,9 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
       togglePlayback(activeReelId);
     };
 
-    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, true);
     };
   }, [activeReelId, togglePlayback]);
 
