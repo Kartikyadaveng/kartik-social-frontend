@@ -24,6 +24,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   const [deleting, setDeleting] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [showHeartBurst, setShowHeartBurst] = useState(false);
+  const [likePending, setLikePending] = useState(false);
   const lastTapRef = useRef(0);
   const singleTapTimeoutRef = useRef<number | null>(null);
 
@@ -42,11 +43,16 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   const isOwnPost = user?._id === author._id;
 
   const handleLike = async () => {
+    if (likePending) return;
+
+    setLikePending(true);
     try {
       const updated = await apiClient<Post>(`/posts/${post._id}/like`, { method: "POST" });
       onUpdate?.(updated);
     } catch (err) {
       console.error("Like failed:", err);
+    } finally {
+      setLikePending(false);
     }
   };
 
@@ -224,7 +230,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
 
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-4">
-          <button onClick={handleLike}>
+          <button onClick={handleLike} disabled={likePending} className="disabled:opacity-60">
             <Heart
               className={`h-6 w-6 ${
                 isLiked ? "fill-red-500 text-red-500" : "text-foreground"

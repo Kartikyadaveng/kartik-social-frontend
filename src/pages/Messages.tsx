@@ -6,6 +6,29 @@ import { usePresence } from "@/contexts/PresenceContext";
 import type { Conversation, Message, User } from "@/types";
 import { Loader2, Search, Send } from "lucide-react";
 
+function formatLastSeen(lastSeen?: string) {
+  if (!lastSeen) {
+    return "Offline";
+  }
+
+  const diffMs = Date.now() - new Date(lastSeen).getTime();
+  const diffMinutes = Math.max(0, Math.floor(diffMs / 60000));
+  if (diffMinutes < 1) {
+    return "Last seen just now";
+  }
+
+  if (diffMinutes < 60) {
+    return `Last seen ${diffMinutes}m ago`;
+  }
+
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return `Last seen ${diffHours}h ago`;
+  }
+
+  return `Last seen ${Math.floor(diffHours / 24)}d ago`;
+}
+
 const Messages: React.FC = () => {
   const { user: me } = useAuth();
   const { isUserOnline, socket } = usePresence();
@@ -266,6 +289,11 @@ const Messages: React.FC = () => {
                   <p className="truncate text-xs text-muted-foreground">
                     {conversation.lastMessage?.text || "Start chatting"}
                   </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {isUserOnline(conversation.participant._id)
+                      ? "Online"
+                      : formatLastSeen(conversation.participant.lastSeen)}
+                  </p>
                 </div>
                 {conversation.unreadCount > 0 && (
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
@@ -300,7 +328,7 @@ const Messages: React.FC = () => {
                     ? "Typing..."
                     : isUserOnline(chatUser._id)
                       ? <span className="text-online">Online</span>
-                      : "Offline"}
+                      : formatLastSeen(chatUser.lastSeen)}
                 </p>
               </div>
             </div>
