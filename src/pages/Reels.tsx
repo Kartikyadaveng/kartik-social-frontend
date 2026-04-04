@@ -436,6 +436,7 @@ const Reels: React.FC = () => {
   const [overlayStartTime, setOverlayStartTime] = useState(0);
   const [pageActiveReelId, setPageActiveReelId] = useState<string | null>(null);
   const [overlayActiveReelId, setOverlayActiveReelId] = useState<string | null>(null);
+  const [pageResumeReelId, setPageResumeReelId] = useState<string | null>(null);
 
   const mergeReels = useCallback((incoming: Post[]) => {
     setReels((prev) => {
@@ -497,6 +498,7 @@ const Reels: React.FC = () => {
 
       if (event.key === "Escape" && overlayReelId) {
         event.preventDefault();
+        setPageResumeReelId(overlayActiveReelId || overlayReelId);
         setOverlayReelId(null);
         setOverlayStartTime(0);
         setOverlayActiveReelId(null);
@@ -510,6 +512,7 @@ const Reels: React.FC = () => {
       event.preventDefault();
 
       if (overlayReelId) {
+        setPageResumeReelId(overlayActiveReelId || overlayReelId);
         setOverlayReelId(null);
         setOverlayStartTime(0);
         setOverlayActiveReelId(null);
@@ -530,6 +533,12 @@ const Reels: React.FC = () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [overlayReelId, pageActiveReelId, reels]);
+
+  useEffect(() => {
+    if (pageResumeReelId && pageActiveReelId === pageResumeReelId) {
+      setPageResumeReelId(null);
+    }
+  }, [pageActiveReelId, pageResumeReelId]);
 
   const handleLoadMore = useCallback(() => {
     if (loading || loadingMore || !hasMore) {
@@ -641,6 +650,7 @@ const Reels: React.FC = () => {
             hasMore={hasMore}
             loadingMore={loadingMore}
             overlayMode={false}
+            initialReelId={pageResumeReelId}
             onLoadMore={handleLoadMore}
             onToggleMute={toggleMute}
             onToggleComments={toggleComments}
@@ -655,6 +665,7 @@ const Reels: React.FC = () => {
               setOverlayStartTime(currentTime);
             }}
             onCloseOverlay={() => {
+              setPageResumeReelId(overlayActiveReelId || overlayReelId);
               setOverlayReelId(null);
               setOverlayStartTime(0);
             }}
@@ -693,6 +704,7 @@ const Reels: React.FC = () => {
               setOverlayStartTime(currentTime);
             }}
             onCloseOverlay={() => {
+              setPageResumeReelId(overlayActiveReelId || overlayReelId);
               setOverlayReelId(null);
               setOverlayStartTime(0);
               setOverlayActiveReelId(null);
