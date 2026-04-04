@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { API_BASE, apiClient, resolveAssetUrl } from "@/api/client";
+import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePresence } from "@/contexts/PresenceContext";
 import type { Conversation, Message, User } from "@/types";
-import { Send, Search, Loader2 } from "lucide-react";
+import { Loader2, Search, Send } from "lucide-react";
 
 const Messages: React.FC = () => {
-  const { user: me, token } = useAuth();
-  const { isUserOnline } = usePresence();
+  const { user: me } = useAuth();
+  const { isUserOnline, socket } = usePresence();
   const [searchParams] = useSearchParams();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeChat, setActiveChat] = useState<string | null>(searchParams.get("to"));
@@ -18,6 +18,8 @@ const Messages: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<User[]>([]);
+  const [typingUserId, setTypingUserId] = useState<string | null>(null);
+  const typingTimeoutRef = useRef<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const upsertMessage = useCallback((incoming: Message) => {
@@ -40,7 +42,7 @@ const Messages: React.FC = () => {
   }, []);
 
   const loadThread = useCallback((userId: string) => {
-    apiClient<User>(`/users/${userId}`).then(setChatUser).catch(console.error);
+    apiClient<User>(`/users/${userId}`).then(setChatUser).catch(() => setChatUser(null));
     apiClient<Message[]>(`/messages/${userId}`)
       .then(setMessages)
       .catch(() => setMessages([]));
@@ -51,54 +53,106 @@ const Messages: React.FC = () => {
   }, [loadConversations]);
 
   useEffect(() => {
-    if (!activeChat) return;
+    if (!activeChat) {
+      setChatUser(null);
+      setMessages([]);
+      return;
+    }
+
     loadThread(activeChat);
   }, [activeChat, loadThread]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, typingUserId]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!socket || !me?._id) {
+      return;
+    }
 
-    const stream = new EventSource(`${API_BASE}/messages/stream?token=${encodeURIComponent(token)}`);
-
-    stream.addEventListener("message", (event) => {
-      const incoming = JSON.parse((event as MessageEvent).data) as Message;
-      const relatedUserId = incoming.sender._id === me?._id ? incoming.receiver._id : incoming.sender._id;
+    const handleIncomingMessage = (incoming: Message) => {
+      const relatedUserId =
+        incoming.sender._id === me._id ? incoming.receiver._id : incoming.sender._id;
 
       if (activeChat && relatedUserId === activeChat) {
         upsertMessage(incoming);
+        if (incoming.sender._id === activeChat) {
+          socket.emit("chat:read", { userId: me._id, otherUserId: activeChat });
+        }
       }
-    });
-
-    stream.addEventListener("conversations", (event) => {
-      const payload = JSON.parse((event as MessageEvent).data) as Conversation[];
-      setConversations(payload);
-    });
-
-    stream.onerror = () => {
-      stream.close();
-      window.setTimeout(() => {
-        loadConversations().catch(() => undefined);
-      }, 1000);
     };
+
+    const handleConversationUpdate = (payload: Conversation[]) => {
+      setConversations(payload);
+    };
+
+    const handleTyping = (payload: { from?: string; to?: string; isTyping?: boolean }) => {
+      if (!activeChat || payload.from !== activeChat || payload.to !== me._id) {
+        return;
+      }
+
+      if (!payload.isTyping) {
+        setTypingUserId(null);
+        return;
+      }
+
+      setTypingUserId(payload.from || null);
+      if (typingTimeoutRef.current) {
+        window.clearTimeout(typingTimeoutRef.current);
+      }
+      typingTimeoutRef.current = window.setTimeout(() => {
+        setTypingUserId(null);
+      }, 1200);
+    };
+
+    const handleReadReceipt = (payload: { userId?: string; otherUserId?: string }) => {
+      if (!activeChat || payload.userId !== activeChat || payload.otherUserId !== me._id) {
+        return;
+      }
+
+      setMessages((prev) =>
+        prev.map((message) =>
+          message.sender._id === me._id && message.receiver._id === activeChat
+            ? { ...message, read: true }
+            : message
+        )
+      );
+    };
+
+    socket.on("chat:message", handleIncomingMessage);
+    socket.on("chat:conversations", handleConversationUpdate);
+    socket.on("chat:typing", handleTyping);
+    socket.on("chat:read", handleReadReceipt);
 
     return () => {
-      stream.close();
+      socket.off("chat:message", handleIncomingMessage);
+      socket.off("chat:conversations", handleConversationUpdate);
+      socket.off("chat:typing", handleTyping);
+      socket.off("chat:read", handleReadReceipt);
+      if (typingTimeoutRef.current) {
+        window.clearTimeout(typingTimeoutRef.current);
+      }
     };
-  }, [activeChat, loadConversations, me?._id, token, upsertMessage]);
+  }, [activeChat, me?._id, socket, upsertMessage]);
 
-  const handleSearch = async (q: string) => {
-    setSearchQuery(q);
-    if (q.length < 2) {
+  useEffect(() => {
+    if (!socket || !me?._id || !activeChat) {
+      return;
+    }
+
+    socket.emit("chat:read", { userId: me._id, otherUserId: activeChat });
+  }, [activeChat, me?._id, socket]);
+
+  const handleSearch = async (query: string) => {
+    setSearchQuery(query);
+    if (query.length < 2) {
       setSearchResults([]);
       return;
     }
 
     try {
-      const users = await apiClient<User[]>(`/users/search?q=${encodeURIComponent(q)}`);
+      const users = await apiClient<User[]>(`/users/search?q=${encodeURIComponent(query)}`);
       setSearchResults(users);
     } catch {
       setSearchResults([]);
@@ -106,18 +160,34 @@ const Messages: React.FC = () => {
   };
 
   const sendMessage = async () => {
-    if (!text.trim() || !activeChat) return;
-    try {
-      const msg = await apiClient<Message>(`/messages/${activeChat}`, {
-        method: "POST",
-        body: { text },
-      });
-      upsertMessage(msg);
-      setText("");
-      loadConversations().catch(() => undefined);
-    } catch (e) {
-      console.error(e);
+    if (!text.trim() || !activeChat || !socket || !me?._id) {
+      return;
     }
+
+    socket.emit("chat:send", {
+      from: me._id,
+      to: activeChat,
+      text,
+    });
+    setText("");
+    socket.emit("chat:typing", {
+      from: me._id,
+      to: activeChat,
+      isTyping: false,
+    });
+  };
+
+  const handleTextChange = (value: string) => {
+    setText(value);
+    if (!socket || !me?._id || !activeChat) {
+      return;
+    }
+
+    socket.emit("chat:typing", {
+      from: me._id,
+      to: activeChat,
+      isTyping: value.trim().length > 0,
+    });
   };
 
   const emptyConversations = useMemo(
@@ -134,27 +204,27 @@ const Messages: React.FC = () => {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               value={searchQuery}
-              onChange={(e) => handleSearch(e.target.value)}
+              onChange={(event) => handleSearch(event.target.value)}
               placeholder="Search users..."
               className="w-full rounded-lg bg-muted py-2 pl-10 pr-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
             />
           </div>
           {searchResults.length > 0 && (
             <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-              {searchResults.map((u) => (
+              {searchResults.map((user) => (
                 <button
-                  key={u._id}
+                  key={user._id}
                   onClick={() => {
-                    setActiveChat(u._id);
+                    setActiveChat(user._id);
                     setSearchQuery("");
                     setSearchResults([]);
                   }}
                   className="flex w-full items-center gap-3 rounded-lg p-2 transition-colors hover:bg-secondary"
                 >
                   <div className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-xs font-bold text-primary">
-                    {u.displayName?.[0]}
+                    {user.displayName?.[0]}
                   </div>
-                  <span className="text-sm">{u.displayName}</span>
+                  <span className="text-sm">{user.displayName}</span>
                 </button>
               ))}
             </div>
@@ -226,36 +296,54 @@ const Messages: React.FC = () => {
               <div>
                 <p className="text-sm font-semibold">{chatUser.displayName}</p>
                 <p className="text-xs text-muted-foreground">
-                  {isUserOnline(chatUser._id) ? <span className="text-online">● Online</span> : "Offline"}
+                  {typingUserId === chatUser._id
+                    ? "Typing..."
+                    : isUserOnline(chatUser._id)
+                      ? <span className="text-online">Online</span>
+                      : "Offline"}
                 </p>
               </div>
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
-              {messages.map((msg) => {
-                const isMine = msg.sender._id === me?._id;
+              {messages.map((message) => {
+                const isMine = message.sender._id === me?._id;
                 return (
-                  <div key={msg._id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-                    <div
-                      className={`max-w-xs rounded-2xl px-4 py-2 text-sm ${
-                        isMine
-                          ? "rounded-br-sm bg-primary text-primary-foreground"
-                          : "rounded-bl-sm bg-secondary text-secondary-foreground"
-                      }`}
-                    >
-                      {msg.text}
+                  <div key={message._id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
+                    <div>
+                      <div
+                        className={`max-w-xs rounded-2xl px-4 py-2 text-sm ${
+                          isMine
+                            ? "rounded-br-sm bg-primary text-primary-foreground"
+                            : "rounded-bl-sm bg-secondary text-secondary-foreground"
+                        }`}
+                      >
+                        {message.text}
+                      </div>
+                      {isMine && (
+                        <p className="mt-1 text-right text-[11px] text-muted-foreground">
+                          {message.read ? "Seen" : "Sent"}
+                        </p>
+                      )}
                     </div>
                   </div>
                 );
               })}
+              {typingUserId === chatUser._id && (
+                <div className="flex justify-start">
+                  <div className="rounded-2xl rounded-bl-sm bg-secondary px-4 py-2 text-sm text-secondary-foreground">
+                    Typing...
+                  </div>
+                </div>
+              )}
               <div ref={endRef} />
             </div>
 
             <div className="flex items-center gap-3 border-t border-border p-4">
               <input
                 value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+                onChange={(event) => handleTextChange(event.target.value)}
+                onKeyDown={(event) => event.key === "Enter" && sendMessage()}
                 placeholder="Type a message..."
                 className="flex-1 rounded-full bg-muted px-4 py-2 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
               />

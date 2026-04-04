@@ -8,6 +8,7 @@ const SOCKET_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
 interface PresenceContextType {
   onlineUserIds: string[];
   isUserOnline: (userId?: string | null) => boolean;
+  socket: Socket | null;
 }
 
 const PresenceContext = createContext<PresenceContextType | null>(null);
@@ -24,24 +25,27 @@ export const usePresence = () => {
 export const PresenceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, token } = useAuth();
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
+  const [socket, setSocket] = useState<Socket | null>(null);
 
   useEffect(() => {
     if (!token || !user?._id) {
       setOnlineUserIds([]);
+      setSocket(null);
       return;
     }
 
-    const socket: Socket = io(SOCKET_ORIGIN, {
+    const nextSocket: Socket = io(SOCKET_ORIGIN, {
       transports: ["websocket", "polling"],
       autoConnect: true,
     });
+    setSocket(nextSocket);
 
     const joinPresence = () => {
-      socket.emit("presence:join", user._id);
+      nextSocket.emit("presence:join", user._id);
     };
 
-    socket.on("connect", joinPresence);
-    socket.on("online-users", (incoming: unknown) => {
+    nextSocket.on("connect", joinPresence);
+    nextSocket.on("online-users", (incoming: unknown) => {
       if (!Array.isArray(incoming)) {
         setOnlineUserIds([]);
         return;
@@ -55,9 +59,10 @@ export const PresenceProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
 
     return () => {
-      socket.off("connect", joinPresence);
-      socket.off("online-users");
-      socket.disconnect();
+      nextSocket.off("connect", joinPresence);
+      nextSocket.off("online-users");
+      nextSocket.disconnect();
+      setSocket(null);
     };
   }, [token, user?._id]);
 
@@ -65,8 +70,9 @@ export const PresenceProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     () => ({
       onlineUserIds,
       isUserOnline: (userId?: string | null) => Boolean(userId && onlineUserIds.includes(userId)),
+      socket,
     }),
-    [onlineUserIds]
+    [onlineUserIds, socket]
   );
 
   return <PresenceContext.Provider value={value}>{children}</PresenceContext.Provider>;
