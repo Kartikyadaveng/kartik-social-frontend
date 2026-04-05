@@ -95,7 +95,7 @@ const Feed: React.FC = () => {
         </div>
       ) : emptyState ? (
         <div className="flex flex-col items-center py-20 text-center">
-          <p className="mb-2 font-display text-2xl font-bold gradient-text">Welcome to Kartik Zone</p>
+          <p className="mb-2 font-display text-2xl font-bold gradient-text">Welcome to Spark</p>
           <p className="max-w-sm text-sm text-muted-foreground">
             No image posts yet. Reels stay in the Reels tab, and feed posts appear here.
           </p>

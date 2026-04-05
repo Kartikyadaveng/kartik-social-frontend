@@ -31,7 +31,7 @@ const Signup: React.FC = () => {
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <Flame className="mx-auto h-12 w-12 text-primary" />
-          <h1 className="mt-4 font-display text-4xl font-bold gradient-text">Kartik Zone</h1>
+          <h1 className="mt-4 font-display text-4xl font-bold gradient-text">Spark</h1>
           <p className="mt-2 text-sm text-muted-foreground">Create your account</p>
         </div>
 
@@ -47,7 +47,7 @@ const Signup: React.FC = () => {
               onChange={(e) => setUsername(e.target.value)}
               required
               className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
-              placeholder="kartik_zone"
+              placeholder="spark"
             />
           </div>
 

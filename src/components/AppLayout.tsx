@@ -36,7 +36,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         <NavLink to="/" className="mb-10 flex items-center gap-2 px-4">
           <Flame className="h-8 w-8 text-primary" />
           <span className="hidden font-display text-xl font-bold gradient-text lg:block">
-            Kartik Zone
+            Spark
           </span>
         </NavLink>
 

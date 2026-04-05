@@ -30,7 +30,7 @@ const Login: React.FC = () => {
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <Flame className="mx-auto h-12 w-12 text-primary" />
-          <h1 className="mt-4 font-display text-4xl font-bold gradient-text">Kartik Zone</h1>
+          <h1 className="mt-4 font-display text-4xl font-bold gradient-text">Spark</h1>
           <p className="mt-2 text-sm text-muted-foreground">Sign in to your account</p>
         </div>
 
