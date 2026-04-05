@@ -6,6 +6,8 @@ import { usePresence } from "@/contexts/PresenceContext";
 import type { Conversation, Message, User } from "@/types";
 import { Loader2, Search, Send } from "lucide-react";
 
+const AI_BOT_ID = "ai-bot";
+
 function formatLastSeen(lastSeen?: string) {
   if (!lastSeen) {
     return "Offline";
@@ -57,6 +59,9 @@ const Messages: React.FC = () => {
       );
     });
   }, []);
+
+  const isAiChat = activeChat === AI_BOT_ID || chatUser?._id === AI_BOT_ID;
+  const isChatUserOnline = chatUser?._id === AI_BOT_ID || isUserOnline(chatUser?._id);
 
   const loadConversations = useCallback(() => {
     return apiClient<Conversation[]>("/messages/conversations")
@@ -290,7 +295,7 @@ const Messages: React.FC = () => {
                     {conversation.lastMessage?.text || "Start chatting"}
                   </p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    {isUserOnline(conversation.participant._id)
+                    {conversation.participant._id === AI_BOT_ID || isUserOnline(conversation.participant._id)
                       ? "Online"
                       : formatLastSeen(conversation.participant.lastSeen)}
                   </p>
@@ -326,8 +331,8 @@ const Messages: React.FC = () => {
                 <p className="text-xs text-muted-foreground">
                   {typingUserId === chatUser._id
                     ? "Typing..."
-                    : isUserOnline(chatUser._id)
-                      ? <span className="text-online">Online</span>
+                    : isChatUserOnline
+                      ? <span className="text-online">{isAiChat ? "AI Assistant" : "Online"}</span>
                       : formatLastSeen(chatUser.lastSeen)}
                 </p>
               </div>
@@ -372,7 +377,7 @@ const Messages: React.FC = () => {
                 value={text}
                 onChange={(event) => handleTextChange(event.target.value)}
                 onKeyDown={(event) => event.key === "Enter" && sendMessage()}
-                placeholder="Type a message..."
+                placeholder={isAiChat ? "Ask AI Assistant..." : "Type a message..."}
                 className="flex-1 rounded-full bg-muted px-4 py-2 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
               />
               <button

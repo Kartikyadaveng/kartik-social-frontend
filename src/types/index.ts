@@ -42,7 +42,7 @@ export interface Message {
 export interface Conversation {
   _id: string;
   participant: User;
-  lastMessage: Message;
+  lastMessage: Message | null;
   unreadCount: number;
 }
 
