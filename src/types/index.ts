@@ -3,6 +3,7 @@ export interface User {
   username: string;
   displayName: string;
   email: string;
+  role?: string;
   avatar?: string;
   bio?: string;
   followers: string[];
