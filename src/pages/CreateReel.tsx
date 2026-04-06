@@ -16,12 +16,12 @@ const CreateReel: React.FC = () => {
   const handleFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = event.target.files?.[0] || null;
     if (selected && !selected.type.startsWith("video/")) {
-      window.alert("Please choose a video file for reels.");
+      window.alert("Choose a video for your reel.");
       return;
     }
 
     if (selected && selected.size > MAX_REEL_SIZE_BYTES) {
-      window.alert("Please choose a video smaller than 100MB.");
+      window.alert("Choose a video under 100MB.");
       event.target.value = "";
       return;
     }
@@ -50,7 +50,7 @@ const CreateReel: React.FC = () => {
       navigate("/reels");
     } catch (error) {
       console.error("Reel creation failed:", error);
-      window.alert(error instanceof Error ? error.message : "Reel upload failed");
+      window.alert(error instanceof Error ? error.message : "Your reel couldn’t be uploaded.");
     } finally {
       setLoading(false);
     }
@@ -59,21 +59,21 @@ const CreateReel: React.FC = () => {
   return (
     <div className="py-8">
       <div className="mb-8 rounded-[2rem] border border-border/70 bg-[linear-gradient(140deg,rgba(255,111,60,0.2),rgba(255,34,110,0.16))] p-6">
-        <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Reels Upload</p>
-        <h1 className="mt-2 font-display text-3xl font-bold">Upload a vertical video for Reels.</h1>
+        <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Reels</p>
+        <h1 className="mt-2 font-display text-3xl font-bold">Share a reel that stands out.</h1>
         <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-          This section is dedicated to video uploads that appear in the Reels feed.
+          Add a vertical video and it’ll show up in Reels.
         </p>
       </div>
 
       <div className="mb-6 flex items-center justify-between rounded-2xl border border-border/70 bg-card/80 p-4">
         <div>
-          <p className="text-sm font-semibold">Only video files are accepted here.</p>
-          <p className="text-xs text-muted-foreground">Use the regular create page for feed posts with photos.</p>
+          <p className="text-sm font-semibold">Reels are video-only.</p>
+          <p className="text-xs text-muted-foreground">For feed posts and photos, use the regular share screen.</p>
         </div>
         <Link to="/create" className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
           <ArrowLeft className="h-4 w-4" />
-          Back to post upload
+          Back to sharing
         </Link>
       </div>
 
@@ -84,8 +84,8 @@ const CreateReel: React.FC = () => {
             className="flex min-h-[320px] cursor-pointer flex-col items-center justify-center gap-4 rounded-[1.5rem] border-2 border-dashed border-border bg-black/10 p-8 transition-colors hover:border-primary/60"
           >
             <Clapperboard className="h-12 w-12 text-primary" />
-            <p className="text-base font-semibold">Click to upload a reel video</p>
-            <p className="text-sm text-muted-foreground">Best results: vertical video, short caption, strong first frame.</p>
+            <p className="text-base font-semibold">Tap to choose your reel</p>
+            <p className="text-sm text-muted-foreground">Vertical video works best, especially with a strong opening frame.</p>
             <input
               ref={fileRef}
               type="file"
@@ -98,7 +98,7 @@ const CreateReel: React.FC = () => {
           <textarea
             value={caption}
             onChange={(event) => setCaption(event.target.value)}
-            placeholder="Write a caption for your reel..."
+            placeholder="Write a caption"
             rows={4}
             className="w-full resize-none rounded-xl border border-border bg-muted p-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
           />
@@ -109,7 +109,7 @@ const CreateReel: React.FC = () => {
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50 glow-primary"
           >
             <Upload className="h-5 w-5" />
-            {loading ? "Uploading Reel..." : "Share Reel"}
+            {loading ? "Uploading..." : "Share reel"}
           </button>
         </div>
 
@@ -127,7 +127,7 @@ const CreateReel: React.FC = () => {
             </div>
           ) : (
             <div className="mx-auto flex aspect-[9/16] w-full max-w-[320px] items-center justify-center rounded-[2rem] border border-dashed border-border bg-black/20 text-center text-sm text-muted-foreground">
-              Reel preview appears here after you pick a video.
+              Your reel preview shows up here.
             </div>
           )}
         </div>

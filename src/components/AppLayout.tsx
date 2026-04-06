@@ -17,14 +17,14 @@ import {
 } from "lucide-react";
 
 const navItems = [
-  { to: "/", icon: Home, label: "Feed" },
-  { to: "/explore", icon: Search, label: "Explore" },
+  { to: "/", icon: Home, label: "Home" },
+  { to: "/explore", icon: Search, label: "Discover" },
   { to: "/reels", icon: Clapperboard, label: "Reels" },
-  { to: "/create", icon: PlusSquare, label: "Create" },
-  { to: "/ai", icon: Sparkles, label: "AI" },
+  { to: "/create", icon: PlusSquare, label: "Share" },
+  { to: "/ai", icon: Sparkles, label: "AI Studio" },
   { to: "/admin", icon: ShieldAlert, label: "Admin" },
   { to: "/messages", icon: MessageCircle, label: "Messages" },
-  { to: "/online", icon: Globe, label: "Online" },
+  { to: "/online", icon: Globe, label: "Active" },
 ];
 
 const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -71,7 +71,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             }
           >
             <User className="h-6 w-6 shrink-0" />
-            <span className="hidden text-sm font-medium lg:block">Profile</span>
+            <span className="hidden text-sm font-medium lg:block">My Profile</span>
           </NavLink>
         </nav>
 
@@ -83,7 +83,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           className="mx-2 flex w-full items-center gap-4 rounded-lg px-4 py-3 text-muted-foreground transition-all hover:bg-secondary hover:text-accent"
         >
           <LogOut className="h-6 w-6 shrink-0" />
-          <span className="hidden text-sm font-medium lg:block">Logout</span>
+          <span className="hidden text-sm font-medium lg:block">Log out</span>
         </button>
       </aside>
 
@@ -107,9 +107,9 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                   </div>
                 </div>
                 <div className="mt-5 rounded-2xl bg-secondary/60 p-4">
-                  <p className="text-xs uppercase tracking-[0.24em] text-primary/80">Fast Path</p>
+                  <p className="text-xs uppercase tracking-[0.24em] text-primary/80">Your Space</p>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Feed, reels, profiles, likes, comments, follow actions, search, and DMs are wired into one backend.
+                    Catch up on posts, jump into reels, and keep your conversations moving.
                   </p>
                 </div>
               </div>

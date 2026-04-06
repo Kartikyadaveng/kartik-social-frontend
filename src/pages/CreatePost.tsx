@@ -46,29 +46,29 @@ const CreatePost: React.FC = () => {
   return (
     <div className="py-8">
       <div className="mb-8 rounded-[2rem] border border-border/70 bg-[linear-gradient(135deg,rgba(255,163,71,0.14),rgba(255,62,116,0.12))] p-6">
-        <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Create</p>
-        <h1 className="mt-2 font-display text-3xl font-bold">Share one strong post.</h1>
+        <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Share</p>
+        <h1 className="mt-2 font-display text-3xl font-bold">Post something worth seeing.</h1>
       </div>
 
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         <div className="rounded-[1.75rem] border border-border/70 bg-card/80 p-5">
-          <p className="text-xs uppercase tracking-[0.24em] text-primary/80">Post Upload</p>
-          <h2 className="mt-2 font-display text-2xl font-bold">Photos or videos for the feed</h2>
+          <p className="text-xs uppercase tracking-[0.24em] text-primary/80">Post</p>
+          <h2 className="mt-2 font-display text-2xl font-bold">Share to your feed</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Use this composer for regular feed posts.
+            Photos and videos shared here appear in Home.
           </p>
         </div>
         <Link
           to="/create-reel"
           className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(135deg,rgba(255,111,60,0.18),rgba(255,40,120,0.16))] p-5 transition-all hover:-translate-y-1 hover:border-primary/60"
         >
-          <p className="text-xs uppercase tracking-[0.24em] text-primary/80">Reels Upload</p>
-          <h2 className="mt-2 font-display text-2xl font-bold">Vertical videos for Reels</h2>
+          <p className="text-xs uppercase tracking-[0.24em] text-primary/80">Reels</p>
+          <h2 className="mt-2 font-display text-2xl font-bold">Create a reel</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Upload a video here and it will appear in the Reels feed.
+            Share a vertical video made for scrolling.
           </p>
           <div className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-            Open reel uploader <ArrowRight className="h-4 w-4" />
+            Open reel creator <ArrowRight className="h-4 w-4" />
           </div>
         </Link>
       </div>
@@ -82,7 +82,7 @@ const CreatePost: React.FC = () => {
             <ImagePlus className="h-10 w-10 text-muted-foreground" />
             <Film className="h-10 w-10 text-muted-foreground" />
           </div>
-          <p className="text-sm text-muted-foreground">Click to upload one photo or video</p>
+          <p className="text-sm text-muted-foreground">Tap to choose a photo or video</p>
           <input
             ref={fileRef}
             type="file"
@@ -113,7 +113,7 @@ const CreatePost: React.FC = () => {
         <textarea
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
-          placeholder="Write a caption..."
+          placeholder="Write a caption"
           rows={4}
           className="w-full resize-none rounded-lg border border-border bg-muted p-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
         />
@@ -124,7 +124,7 @@ const CreatePost: React.FC = () => {
           className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3 font-semibold text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50 glow-primary"
         >
           <Upload className="h-5 w-5" />
-          {loading ? "Posting..." : "Share Post"}
+          {loading ? "Sharing..." : "Share post"}
         </button>
       </div>
     </div>

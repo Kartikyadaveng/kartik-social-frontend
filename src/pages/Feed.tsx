@@ -80,10 +80,10 @@ const Feed: React.FC = () => {
   return (
     <div className="py-4">
       <div className="mb-6 rounded-[2rem] border border-border/70 bg-[linear-gradient(135deg,rgba(255,163,71,0.16),rgba(255,62,116,0.12))] p-6">
-        <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Home Feed</p>
-        <h1 className="mt-2 font-display text-3xl font-bold">All posts, minus reels.</h1>
+        <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Home</p>
+        <h1 className="mt-2 font-display text-3xl font-bold">Stay close to what’s new.</h1>
         <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          The feed now shows every non-video post in reverse chronological order as you scroll.
+          Fresh posts, updated as they happen.
         </p>
       </div>
 
@@ -95,9 +95,9 @@ const Feed: React.FC = () => {
         </div>
       ) : emptyState ? (
         <div className="flex flex-col items-center py-20 text-center">
-          <p className="mb-2 font-display text-2xl font-bold gradient-text">Welcome to Spark</p>
+          <p className="mb-2 font-display text-2xl font-bold gradient-text">Nothing here yet</p>
           <p className="max-w-sm text-sm text-muted-foreground">
-            No image posts yet. Reels stay in the Reels tab, and feed posts appear here.
+            When new posts land, this is where they’ll show up first.
           </p>
         </div>
       ) : (
@@ -112,7 +112,7 @@ const Feed: React.FC = () => {
               </div>
             )}
             {!hasMore && posts.length > 0 && (
-              <p className="text-center text-sm text-muted-foreground">You are caught up.</p>
+              <p className="text-center text-sm text-muted-foreground">You’re all caught up.</p>
             )}
           </div>
         </>

@@ -82,8 +82,8 @@ const Explore: React.FC = () => {
   return (
     <div className="py-8">
       <div className="mb-6 rounded-[2rem] border border-border/70 bg-[linear-gradient(135deg,rgba(255,163,71,0.14),rgba(89,153,255,0.12))] p-6">
-        <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Explore</p>
-        <h1 className="mt-2 font-display text-3xl font-bold">Search posts and people.</h1>
+        <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Discover</p>
+        <h1 className="mt-2 font-display text-3xl font-bold">Find people, moments, and ideas.</h1>
       </div>
 
       <div className="relative mb-8">
@@ -92,7 +92,7 @@ const Explore: React.FC = () => {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-          placeholder="Search posts, people..."
+          placeholder="Search people and posts"
           className="w-full rounded-xl bg-muted py-3 pl-12 pr-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
         />
       </div>
@@ -102,7 +102,7 @@ const Explore: React.FC = () => {
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : emptyState ? (
-        <p className="py-10 text-center text-muted-foreground">No posts found</p>
+        <p className="py-10 text-center text-muted-foreground">Nothing matched your search.</p>
       ) : (
         <>
           <div className="mb-8 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -129,7 +129,7 @@ const Explore: React.FC = () => {
               </div>
             )}
             {!searchMode && !hasMore && posts.length > 0 && (
-              <p className="text-center text-sm text-muted-foreground">No more explore posts.</p>
+              <p className="text-center text-sm text-muted-foreground">You’ve seen the latest picks.</p>
             )}
           </div>
         </>

@@ -31,7 +31,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   const author = post?.author || {
     _id: "unknown",
     username: "unknown",
-    displayName: "Unknown User",
+    displayName: "Someone",
     avatar: "",
   };
 
@@ -112,7 +112,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
 
   const handleDelete = async () => {
     if (!isOwnPost || deleting) return;
-    const confirmed = window.confirm("Delete this post?");
+    const confirmed = window.confirm("Delete this post for good?");
     if (!confirmed) return;
 
     setDeleting(true);
@@ -127,7 +127,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   };
 
   const timeAgo = (date?: string) => {
-    if (!date) return "0m";
+    if (!date) return "now";
 
     const diff = Date.now() - new Date(date).getTime();
     const mins = Math.floor(diff / 60000);
@@ -182,23 +182,29 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-secondary">
             {author.avatar ? (
-              <img src={resolveAssetUrl(author.avatar)} alt="avatar" className="h-full w-full object-cover" />
+              <img
+                src={resolveAssetUrl(author.avatar)}
+                alt={author.displayName || "Profile photo"}
+                className="h-full w-full object-cover"
+              />
             ) : (
               <span className="font-bold text-primary">{author.displayName?.[0] || "U"}</span>
             )}
           </div>
 
           <div>
-            <p className="text-sm font-semibold">{author.displayName || "Unknown User"}</p>
-            <p className="text-xs text-muted-foreground">
-              @{author.username} · {timeAgo(post.createdAt)}
-            </p>
+            <p className="text-sm font-semibold">{author.displayName || "Someone"}</p>
+            <p className="text-xs text-muted-foreground">{`@${author.username} · ${timeAgo(post.createdAt)}`}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           {isOwnPost && (
-            <button onClick={handleDelete} disabled={deleting} className="text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50">
+            <button
+              onClick={handleDelete}
+              disabled={deleting}
+              className="text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50"
+            >
               <Trash2 className="h-5 w-5" />
             </button>
           )}
@@ -216,7 +222,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
               onPointerUp={handleMediaTap}
               className="block h-full w-full cursor-zoom-in"
             >
-              <img src={primaryMediaUrl} alt="post" className="h-full w-full object-cover" />
+              <img src={primaryMediaUrl} alt="Post" className="h-full w-full object-cover" />
             </button>
           )}
           {showHeartBurst && (
@@ -255,7 +261,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
           {post.caption}
         </p>
         {isOwnPost && (
-          <p className="mt-2 text-xs uppercase tracking-[0.24em] text-primary/80">Your post</p>
+          <p className="mt-2 text-xs uppercase tracking-[0.24em] text-primary/80">Shared by you</p>
         )}
       </div>
 
@@ -264,7 +270,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
           onClick={() => setShowComments(!showComments)}
           className="px-4 pb-2 text-sm text-muted-foreground"
         >
-          View all {comments.length} comments
+          See all {comments.length} replies
         </button>
       )}
 
@@ -272,7 +278,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
         <div className="space-y-2 px-4 pb-2">
           {comments.map((c) => (
             <p key={c._id} className="text-sm">
-              <span className="font-semibold">{c.author?.username || "user"}</span>{" "}
+              <span className="font-semibold">{c.author?.username || "member"}</span>{" "}
               {c.text}
             </p>
           ))}
@@ -284,13 +290,13 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleComment()}
-          placeholder="Add a comment..."
+          placeholder="Write a reply..."
           className="flex-1 bg-transparent text-sm outline-none"
         />
 
         {comment.trim() && (
           <button onClick={handleComment} className="text-sm font-semibold text-primary">
-            Post
+            Send
           </button>
         )}
       </div>
@@ -306,7 +312,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
           >
             <img
               src={primaryMediaUrl}
-              alt="Fullscreen preview"
+              alt="Full view"
               className="max-h-[92vh] max-w-[92vw] object-contain"
             />
           </div>

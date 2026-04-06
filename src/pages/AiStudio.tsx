@@ -31,9 +31,9 @@ const AiStudio: React.FC = () => {
     <div className="space-y-8 py-8">
       <div className="rounded-[2rem] border border-border/70 bg-[linear-gradient(135deg,rgba(255,181,71,0.2),rgba(255,72,145,0.14))] p-6">
         <p className="text-xs uppercase tracking-[0.26em] text-primary/80">AI Studio</p>
-        <h1 className="mt-2 font-display text-3xl font-bold">Gemini chat, captions, and hashtags.</h1>
+        <h1 className="mt-2 font-display text-3xl font-bold">Create faster with AI.</h1>
         <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-          Use Gemini on the server to draft captions, generate hashtags, or ask for help inside the app.
+          Get help with ideas, captions, and hashtags in one place.
         </p>
       </div>
 
@@ -41,12 +41,12 @@ const AiStudio: React.FC = () => {
         <section className="glass-card rounded-2xl p-6">
           <div className="mb-4 flex items-center gap-3">
             <Sparkles className="h-5 w-5 text-primary" />
-            <h2 className="font-display text-2xl font-bold">AI Chat</h2>
+            <h2 className="font-display text-2xl font-bold">Ask anything</h2>
           </div>
           <textarea
             value={chatInput}
             onChange={(event) => setChatInput(event.target.value)}
-            placeholder="Ask Gemini something..."
+            placeholder="Ask for help, ideas, or inspiration"
             rows={5}
             className="w-full resize-none rounded-xl border border-border bg-muted p-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
           />
@@ -67,19 +67,19 @@ const AiStudio: React.FC = () => {
             Ask AI
           </button>
           <div className="mt-4 min-h-32 rounded-xl bg-secondary/60 p-4 text-sm whitespace-pre-wrap">
-            {chatOutput || "AI responses will appear here."}
+            {chatOutput || "Your reply will show up here."}
           </div>
         </section>
 
         <section className="glass-card rounded-2xl p-6">
           <div className="mb-4 flex items-center gap-3">
             <Wand2 className="h-5 w-5 text-primary" />
-            <h2 className="font-display text-2xl font-bold">Caption Generator</h2>
+            <h2 className="font-display text-2xl font-bold">Caption ideas</h2>
           </div>
           <textarea
             value={captionInput}
             onChange={(event) => setCaptionInput(event.target.value)}
-            placeholder="Describe the post, mood, or audience..."
+            placeholder="Describe the post, the mood, or who it’s for"
             rows={5}
             className="w-full resize-none rounded-xl border border-border bg-muted p-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
           />
@@ -97,10 +97,10 @@ const AiStudio: React.FC = () => {
             className="mt-4 flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
             {loadingCaption ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-            Generate Captions
+            Generate captions
           </button>
           <div className="mt-4 min-h-32 rounded-xl bg-secondary/60 p-4 text-sm whitespace-pre-wrap">
-            {captionOutput || "Caption options will appear here."}
+            {captionOutput || "Caption ideas will show up here."}
           </div>
         </section>
       </div>
@@ -108,12 +108,12 @@ const AiStudio: React.FC = () => {
       <section className="glass-card rounded-2xl p-6">
         <div className="mb-4 flex items-center gap-3">
           <Sparkles className="h-5 w-5 text-primary" />
-          <h2 className="font-display text-2xl font-bold">Hashtag Generator</h2>
+          <h2 className="font-display text-2xl font-bold">Hashtag ideas</h2>
         </div>
         <textarea
           value={hashtagInput}
           onChange={(event) => setHashtagInput(event.target.value)}
-          placeholder="Describe the post topic for hashtag suggestions..."
+          placeholder="Describe your post for hashtag ideas"
           rows={4}
           className="w-full resize-none rounded-xl border border-border bg-muted p-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
         />
@@ -131,10 +131,10 @@ const AiStudio: React.FC = () => {
           className="mt-4 flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
         >
           {loadingHashtags ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          Generate Hashtags
+          Generate hashtags
         </button>
         <div className="mt-4 min-h-24 rounded-xl bg-secondary/60 p-4 text-sm whitespace-pre-wrap">
-          {hashtagOutput || "Hashtags will appear here."}
+          {hashtagOutput || "Hashtags will show up here."}
         </div>
       </section>
     </div>

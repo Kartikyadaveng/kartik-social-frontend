@@ -19,7 +19,7 @@ const Login: React.FC = () => {
       await login(email, password);
       navigate("/");
     } catch (err: any) {
-      setError(err.message || "Login failed");
+      setError(err.message || "Couldn’t sign you in");
     } finally {
       setLoading(false);
     }
@@ -31,7 +31,7 @@ const Login: React.FC = () => {
         <div className="text-center">
           <Flame className="mx-auto h-12 w-12 text-primary" />
           <h1 className="mt-4 font-display text-4xl font-bold gradient-text">Spark</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Sign in to your account</p>
+          <p className="mt-2 text-sm text-muted-foreground">Welcome back</p>
         </div>
 
         <form onSubmit={handleSubmit} className="glass-card rounded-xl p-8 space-y-6">
@@ -59,7 +59,7 @@ const Login: React.FC = () => {
               onChange={(e) => setPassword(e.target.value)}
               required
               className="w-full rounded-lg border border-border bg-muted px-4 py-3 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
-              placeholder="password"
+              placeholder="Enter your password"
             />
           </div>
 
@@ -69,14 +69,14 @@ const Login: React.FC = () => {
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3 font-semibold text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50 glow-primary"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Sign In
+            Log In
           </button>
         </form>
 
         <p className="text-center text-sm text-muted-foreground">
-          Don't have an account?{" "}
+          New here?{" "}
           <Link to="/signup" className="font-semibold text-primary hover:underline">
-            Sign Up
+            Create an account
           </Link>
         </p>
       </div>

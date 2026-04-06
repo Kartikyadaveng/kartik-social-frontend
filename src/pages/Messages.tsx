@@ -10,25 +10,25 @@ const AI_BOT_ID = "ai-bot";
 
 function formatLastSeen(lastSeen?: string) {
   if (!lastSeen) {
-    return "Offline";
+    return "Away";
   }
 
   const diffMs = Date.now() - new Date(lastSeen).getTime();
   const diffMinutes = Math.max(0, Math.floor(diffMs / 60000));
   if (diffMinutes < 1) {
-    return "Last seen just now";
+    return "Seen just now";
   }
 
   if (diffMinutes < 60) {
-    return `Last seen ${diffMinutes}m ago`;
+    return `Seen ${diffMinutes}m ago`;
   }
 
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) {
-    return `Last seen ${diffHours}h ago`;
+    return `Seen ${diffHours}h ago`;
   }
 
-  return `Last seen ${Math.floor(diffHours / 24)}d ago`;
+  return `Seen ${Math.floor(diffHours / 24)}d ago`;
 }
 
 const Messages: React.FC = () => {
@@ -227,13 +227,13 @@ const Messages: React.FC = () => {
     <div className="flex h-[calc(100vh-3rem)] overflow-hidden rounded-xl glass-card">
       <div className="flex w-80 flex-col border-r border-border">
         <div className="border-b border-border p-4">
-          <h2 className="mb-3 font-display text-lg font-bold gradient-text">Messages</h2>
+          <h2 className="mb-3 font-display text-lg font-bold gradient-text">Inbox</h2>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               value={searchQuery}
               onChange={(event) => handleSearch(event.target.value)}
-              placeholder="Search users..."
+              placeholder="Search people"
               className="w-full rounded-lg bg-muted py-2 pl-10 pr-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -265,7 +265,7 @@ const Messages: React.FC = () => {
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
             </div>
           ) : emptyConversations ? (
-            <p className="p-4 text-center text-sm text-muted-foreground">No conversations yet</p>
+            <p className="p-4 text-center text-sm text-muted-foreground">No chats yet.</p>
           ) : (
             conversations.map((conversation) => (
               <button
@@ -292,11 +292,11 @@ const Messages: React.FC = () => {
                 <div className="flex-1 text-left">
                   <p className="text-sm font-semibold">{conversation.participant.displayName}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {conversation.lastMessage?.text || "Start chatting"}
+                    {conversation.lastMessage?.text || "Say hello"}
                   </p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
                     {conversation.participant._id === AI_BOT_ID || isUserOnline(conversation.participant._id)
-                      ? "Online"
+                      ? "Active now"
                       : formatLastSeen(conversation.participant.lastSeen)}
                   </p>
                 </div>
@@ -332,7 +332,7 @@ const Messages: React.FC = () => {
                   {typingUserId === chatUser._id
                     ? "Typing..."
                     : isChatUserOnline
-                      ? <span className="text-online">{isAiChat ? "AI Assistant" : "Online"}</span>
+                      ? <span className="text-online">{isAiChat ? "AI assistant" : "Active now"}</span>
                       : formatLastSeen(chatUser.lastSeen)}
                 </p>
               </div>
@@ -355,7 +355,7 @@ const Messages: React.FC = () => {
                       </div>
                       {isMine && (
                         <p className="mt-1 text-right text-[11px] text-muted-foreground">
-                          {message.read ? "Seen" : "Sent"}
+                          {message.read ? "Seen" : "Delivered"}
                         </p>
                       )}
                     </div>
@@ -377,7 +377,7 @@ const Messages: React.FC = () => {
                 value={text}
                 onChange={(event) => handleTextChange(event.target.value)}
                 onKeyDown={(event) => event.key === "Enter" && sendMessage()}
-                placeholder={isAiChat ? "Ask AI Assistant..." : "Type a message..."}
+                placeholder={isAiChat ? "Ask AI anything" : "Write a message"}
                 className="flex-1 rounded-full bg-muted px-4 py-2 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
               />
               <button
@@ -391,7 +391,7 @@ const Messages: React.FC = () => {
           </>
         ) : (
           <div className="flex flex-1 items-center justify-center">
-            <p className="text-sm text-muted-foreground">Select a conversation to start chatting</p>
+            <p className="text-sm text-muted-foreground">Pick a chat to get started.</p>
           </div>
         )}
       </div>

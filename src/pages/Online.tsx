@@ -51,15 +51,15 @@ const Online: React.FC = () => {
     <div className="py-8">
       <div className="flex items-center gap-3 mb-8">
         <Globe className="h-8 w-8 text-primary" />
-        <h1 className="font-display text-3xl font-bold gradient-text">Online Now</h1>
+        <h1 className="font-display text-3xl font-bold gradient-text">Active now</h1>
         <span className="ml-auto flex items-center gap-2 rounded-full bg-online/10 px-3 py-1 text-xs font-semibold text-online">
           <span className="h-2 w-2 rounded-full bg-online animate-pulse" />
-          {users.length} live
+          {users.length} online
         </span>
       </div>
 
       {users.length === 0 ? (
-        <p className="text-center text-muted-foreground py-10">No one is online right now</p>
+        <p className="text-center text-muted-foreground py-10">No one’s active right now.</p>
       ) : (
         <div className="grid gap-4">
           {users.map((u) => {
@@ -107,7 +107,7 @@ const Online: React.FC = () => {
                         className="flex items-center gap-1 rounded-lg bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground"
                       >
                         <MessageCircle className="h-4 w-4" />
-                        DM
+                        Chat
                       </button>
                     </>
                   )}

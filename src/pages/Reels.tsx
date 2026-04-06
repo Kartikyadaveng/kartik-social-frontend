@@ -471,7 +471,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                 }}
                 data-reel-action
                 className="rounded-full bg-black/35 p-3 backdrop-blur transition hover:bg-black/55"
-                aria-label={overlayMode ? "Close reels viewer" : "Open reels viewer"}
+                aria-label={overlayMode ? "Close viewer" : "Open viewer"}
               >
                 {overlayMode ? <X className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
               </button>
@@ -481,7 +481,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                 onClick={() => onToggleMute(reel._id)}
                 data-reel-action
                 className="rounded-full bg-black/35 p-3 backdrop-blur transition hover:bg-black/55"
-                aria-label={muted ? "Unmute reel" : "Mute reel"}
+                aria-label={muted ? "Turn sound on" : "Mute sound"}
               >
                 {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
               </button>
@@ -528,13 +528,13 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                     data-reel-action
                     className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-white/70"
                   >
-                    Comments {reel.comments.length > 0 ? `(${reel.comments.length})` : ""}
+                    Replies {reel.comments.length > 0 ? `(${reel.comments.length})` : ""}
                   </button>
 
                   {showComments && (
                     <div className="mb-3 max-h-36 space-y-2 overflow-y-auto pr-1">
                       {reel.comments.length === 0 ? (
-                        <p className="text-sm text-white/60">No comments yet.</p>
+                        <p className="text-sm text-white/60">No replies yet.</p>
                       ) : (
                         reel.comments.map((comment) => (
                           <p key={comment._id} className="text-sm">
@@ -555,7 +555,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                           onComment(reel._id);
                         }
                       }}
-                      placeholder="Add a comment..."
+                      placeholder="Write a reply..."
                       className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm text-white placeholder:text-white/45 outline-none"
                     />
                     <button
@@ -563,7 +563,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                       data-reel-action
                       className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black"
                     >
-                      Post
+                      Send
                     </button>
                   </div>
                 </div>
@@ -668,7 +668,7 @@ const Reels: React.FC = () => {
       .catch(() => {
         setReels([]);
         setHasMore(false);
-        setLoadError("Unable to load reels right now.");
+        setLoadError("Reels aren’t loading right now.");
       })
       .finally(() => setLoading(false));
   }, [loadPage]);
@@ -752,7 +752,7 @@ const Reels: React.FC = () => {
     setLoadingMore(true);
     loadPage(nextOffset)
       .catch(() => {
-        setLoadError("Unable to load more reels right now.");
+        setLoadError("More reels couldn’t be loaded right now.");
       })
       .finally(() => setLoadingMore(false));
   }, [hasMore, loadPage, loading, loadingMore, nextOffset]);
@@ -838,10 +838,10 @@ const Reels: React.FC = () => {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center text-center">
         <p className="font-display text-3xl font-bold gradient-text">
-          {loadError ? "Reels unavailable" : "No reels yet"}
+          {loadError ? "Reels are taking a break" : "No reels yet"}
         </p>
         <p className="mt-3 max-w-md text-sm text-muted-foreground">
-          {loadError || "Upload a video post and it will appear here as a full-screen reel."}
+          {loadError || "Share your first reel and it’ll show up here."}
         </p>
       </div>
     );
@@ -856,7 +856,7 @@ const Reels: React.FC = () => {
             className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black shadow-[0_18px_60px_rgba(0,0,0,0.35)]"
           >
             <Plus className="h-4 w-4" />
-            Upload Reel
+            New reel
           </Link>
         </div>
 

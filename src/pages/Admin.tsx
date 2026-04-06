@@ -32,9 +32,9 @@ const Admin: React.FC = () => {
         headers: adminHeaders,
       });
       setUsers(response);
-      setMessage(response.length === 0 ? "No users found." : null);
+      setMessage(response.length === 0 ? "No accounts to review." : null);
     } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Failed to load users");
+      setError(issue instanceof Error ? issue.message : "Couldn’t load accounts");
       setUsers([]);
     } finally {
       setLoadingUsers(false);
@@ -62,7 +62,7 @@ const Admin: React.FC = () => {
       setMessage(response.message);
       setUsers((prev) => prev.filter((entry) => entry.id !== user.id));
     } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Failed to delete user");
+      setError(issue instanceof Error ? issue.message : "Couldn’t delete that account");
     } finally {
       setDeletingUserId(null);
     }
@@ -92,7 +92,7 @@ const Admin: React.FC = () => {
       setMessage(response.message);
       setUsers([]);
     } catch (issue) {
-      setError(issue instanceof Error ? issue.message : "Reset failed");
+      setError(issue instanceof Error ? issue.message : "Reset didn’t go through");
     } finally {
       setResetLoading(false);
     }
@@ -104,13 +104,12 @@ const Admin: React.FC = () => {
         <div className="flex items-center gap-3">
           <ShieldAlert className="h-7 w-7 text-destructive" />
           <div>
-            <p className="text-xs uppercase tracking-[0.24em] text-destructive/80">Admin Only</p>
-            <h1 className="mt-1 font-display text-3xl font-bold">User Management</h1>
+            <p className="text-xs uppercase tracking-[0.24em] text-destructive/80">Admin only</p>
+            <h1 className="mt-1 font-display text-3xl font-bold">Account controls</h1>
           </div>
         </div>
         <p className="mt-4 max-w-2xl text-sm text-muted-foreground">
-          Authenticate with an admin role or the current <code>ADMIN_SECRET</code>, then review users,
-          delete individual accounts, or reset all user-generated data.
+          Review accounts, remove individual users, or clear the app when needed.
         </p>
       </div>
 
@@ -120,8 +119,8 @@ const Admin: React.FC = () => {
             <div className="flex items-center gap-3">
               <Users className="h-5 w-5 text-primary" />
               <div>
-                <h2 className="text-lg font-semibold">All Users</h2>
-                <p className="text-sm text-muted-foreground">AI Assistant is excluded automatically.</p>
+                <h2 className="text-lg font-semibold">All accounts</h2>
+                <p className="text-sm text-muted-foreground">The AI assistant is always protected.</p>
               </div>
             </div>
             <button
@@ -131,7 +130,7 @@ const Admin: React.FC = () => {
               className="inline-flex items-center gap-2 rounded-xl bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition hover:opacity-90 disabled:opacity-60"
             >
               {loadingUsers ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCcw className="h-4 w-4" />}
-              Refresh
+              Refresh list
             </button>
           </div>
 
@@ -150,7 +149,7 @@ const Admin: React.FC = () => {
           <div className="mt-6 space-y-3">
             {users.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-                Load users to manage accounts.
+                Load the list to manage accounts.
               </div>
             ) : (
               users.map((user) => (
@@ -177,7 +176,7 @@ const Admin: React.FC = () => {
                     ) : (
                       <Trash2 className="h-4 w-4" />
                     )}
-                    Delete
+                    Remove
                   </button>
                 </div>
               ))
@@ -189,18 +188,17 @@ const Admin: React.FC = () => {
           <div className="flex items-start gap-3 rounded-2xl bg-destructive/10 p-4 text-sm text-destructive">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
             <p>
-              Secret stays only in component state. Backend still enforces admin role or a valid
-              <code> ADMIN_SECRET</code> for every request.
+              Your secret stays in this page only. Every action is still verified on the server.
             </p>
           </div>
 
           <div className="mt-6 space-y-3">
-            <label className="block text-sm font-medium">Admin Secret</label>
+            <label className="block text-sm font-medium">Admin secret</label>
             <input
               type="password"
               value={adminSecret}
               onChange={(event) => setAdminSecret(event.target.value)}
-              placeholder="Enter ADMIN_SECRET"
+              placeholder="Enter your admin secret"
               className="w-full rounded-xl border border-border bg-muted px-4 py-3 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -212,7 +210,7 @@ const Admin: React.FC = () => {
             className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-destructive px-5 py-3 text-sm font-semibold text-destructive-foreground transition hover:opacity-90 disabled:opacity-60"
           >
             {resetLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-            Reset All Data
+            Reset all data
           </button>
         </aside>
       </div>
