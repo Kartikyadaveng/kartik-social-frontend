@@ -1,6 +1,7 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { apiClient } from "@/api/client";
-import { AlertTriangle, Loader2, RefreshCcw, ShieldAlert, Trash2, Users } from "lucide-react";
+import { AlertTriangle, Loader2, Music2, RefreshCcw, ShieldAlert, Trash2, Users } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 
 interface AdminUserRow {
@@ -143,6 +144,15 @@ const Admin: React.FC = () => {
         <p className="mt-4 max-w-2xl text-sm text-muted-foreground">
           Review accounts, remove individual users, or clear the app when needed.
         </p>
+        <div className="mt-5">
+          <Link
+            to="/admin/music"
+            className="inline-flex items-center gap-2 rounded-full bg-background/80 px-4 py-2 text-sm font-semibold text-foreground"
+          >
+            <Music2 className="h-4 w-4" />
+            Upload music
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
