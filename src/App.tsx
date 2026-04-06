@@ -18,6 +18,7 @@ import CreateReel from "@/pages/CreateReel";
 import AiStudio from "@/pages/AiStudio";
 import Admin from "@/pages/Admin";
 import NotFound from "@/pages/NotFound";
+import { Toaster } from "@/components/ui/toaster";
 import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -41,6 +42,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <PresenceProvider>
+            <Toaster />
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />

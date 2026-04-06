@@ -4,6 +4,7 @@ import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { PaginatedPosts, Post, ReactionSummary, ReactionType, User } from "@/types";
 import {
+  MoreHorizontal,
   Loader2,
   Maximize,
   MessageCircle,
@@ -15,10 +16,28 @@ import {
   Volume2,
   VolumeX,
   X,
+  Trash2,
 } from "lucide-react";
 import ReactionButton from "@/components/ReactionButton";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { REACTION_OPTIONS } from "@/lib/reactions";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 const PAGE_SIZE = 4;
 
@@ -58,6 +77,8 @@ interface ReelSurfaceProps {
   onOpenOverlay: (reelId: string, currentTime: number) => void;
   onCloseOverlay: () => void;
   onActiveReelChange?: (reelId: string | null) => void;
+  onRequestDelete: (reel: Post) => void;
+  deletingReelId?: string | null;
 }
 
 const ReelSurface: React.FC<ReelSurfaceProps> = ({
@@ -83,6 +104,8 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   onOpenOverlay,
   onCloseOverlay,
   onActiveReelChange,
+  onRequestDelete,
+  deletingReelId,
 }) => {
   const [activeReelId, setActiveReelId] = useState<string | null>(null);
   const [progressState, setProgressState] = useState<Record<string, { currentTime: number; duration: number }>>({});
@@ -518,6 +541,38 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
             )}
 
             <div className="absolute right-4 top-8 z-20 flex items-center gap-2 sm:right-5 sm:top-9">
+              {me?._id === reel.author._id && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      data-reel-action
+                      className="rounded-full bg-black/35 p-3 backdrop-blur transition hover:bg-black/55 disabled:opacity-60"
+                      aria-label="Open reel menu"
+                      disabled={deletingReelId === reel._id}
+                    >
+                      {deletingReelId === reel._id ? (
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                      ) : (
+                        <MoreHorizontal className="h-5 w-5" />
+                      )}
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    <DropdownMenuItem
+                      onSelect={(event) => {
+                        event.preventDefault();
+                        onRequestDelete(reel);
+                      }}
+                      className="text-destructive focus:text-destructive"
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete reel
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
@@ -718,6 +773,9 @@ const Reels: React.FC = () => {
   const [pageActiveReelId, setPageActiveReelId] = useState<string | null>(null);
   const [overlayActiveReelId, setOverlayActiveReelId] = useState<string | null>(null);
   const [pageResumeReelId, setPageResumeReelId] = useState<string | null>(null);
+  const [pendingDeleteReel, setPendingDeleteReel] = useState<Post | null>(null);
+  const [deletingReelId, setDeletingReelId] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const mergeReels = useCallback((incoming: Post[]) => {
     setReels((prev) => {
@@ -954,6 +1012,70 @@ const Reels: React.FC = () => {
     setExpandedComments((prev) => ({ ...prev, [reelId]: !prev[reelId] }));
   };
 
+  const handleDeleteReel = async () => {
+    if (!pendingDeleteReel || deletingReelId) {
+      return;
+    }
+
+    const reelId = pendingDeleteReel._id;
+    setDeletingReelId(reelId);
+
+    try {
+      const response = await apiClient<{ success: boolean; message: string }>(`/reels/${reelId}`, {
+        method: "DELETE",
+      });
+
+      setReels((prev) => prev.filter((reel) => reel._id !== reelId));
+      setExpandedComments((prev) => {
+        const next = { ...prev };
+        delete next[reelId];
+        return next;
+      });
+      setCommentDrafts((prev) => {
+        const next = { ...prev };
+        delete next[reelId];
+        return next;
+      });
+      setMutedState((prev) => {
+        const next = { ...prev };
+        delete next[reelId];
+        return next;
+      });
+      setReactionPendingIds((prev) => {
+        const next = { ...prev };
+        delete next[reelId];
+        return next;
+      });
+
+      if (overlayReelId === reelId || overlayActiveReelId === reelId) {
+        setOverlayReelId(null);
+        setOverlayActiveReelId(null);
+        setOverlayStartTime(0);
+      }
+      if (pageActiveReelId === reelId) {
+        setPageActiveReelId(null);
+      }
+      if (pageResumeReelId === reelId) {
+        setPageResumeReelId(null);
+      }
+
+      setPendingDeleteReel(null);
+      toast({
+        title: "Reel deleted",
+        description: response.message || "Your reel was removed.",
+      });
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: "Delete failed",
+        description: error instanceof Error ? error.message : "Your reel could not be deleted.",
+        variant: "destructive",
+      });
+    } finally {
+      setDeletingReelId(null);
+    }
+  };
+
   const playableReels = useMemo(
     () => reels.filter((reel) => Boolean(getReelVideoUrl(reel))),
     [reels]
@@ -1029,6 +1151,8 @@ const Reels: React.FC = () => {
               setOverlayStartTime(0);
             }}
             onActiveReelChange={setPageActiveReelId}
+            onRequestDelete={setPendingDeleteReel}
+            deletingReelId={deletingReelId}
           />
         )}
       </div>
@@ -1071,9 +1195,41 @@ const Reels: React.FC = () => {
               setOverlayActiveReelId(null);
             }}
             onActiveReelChange={setOverlayActiveReelId}
+            onRequestDelete={setPendingDeleteReel}
+            deletingReelId={deletingReelId}
           />
         </div>
       )}
+
+      <AlertDialog
+        open={Boolean(pendingDeleteReel)}
+        onOpenChange={(open) => {
+          if (!open && !deletingReelId) {
+            setPendingDeleteReel(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this reel?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the reel from your profile and the reel feed. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={Boolean(deletingReelId)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault();
+                void handleDeleteReel();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deletingReelId ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };
