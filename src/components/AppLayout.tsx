@@ -61,7 +61,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           ))}
 
           <NavLink
-            to={`/profile/${user?._id || "me"}`}
+            to="/profile/me"
             className={({ isActive }) =>
               `flex items-center gap-4 rounded-lg px-4 py-3 transition-all hover-lift ${
                 isActive
