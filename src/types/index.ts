@@ -1,9 +1,20 @@
+export type ReactionType = "like" | "love" | "haha" | "wow" | "fire";
+
+export interface Sound {
+  id: string;
+  title: string;
+  audioUrl: string;
+  duration: number;
+  createdAt: string;
+}
+
 export interface User {
   _id: string;
   username: string;
   displayName: string;
   email: string;
   role?: string;
+  isVerified?: boolean;
   avatar?: string;
   bio?: string;
   followers: string[];
@@ -27,7 +38,11 @@ export interface Post {
   caption: string;
   media: { url: string; type: "image" | "video" }[];
   video?: string;
+  sound?: Sound | null;
   likes: string[];
+  reactions: Record<ReactionType, number>;
+  reactionTotal: number;
+  viewerReaction: ReactionType | null;
   comments: Comment[];
   createdAt: string;
 }
@@ -62,6 +77,12 @@ export interface PaginatedPosts {
   nextOffset: number;
   hasMore: boolean;
   total: number;
+}
+
+export interface ReactionSummary {
+  counts: Record<ReactionType, number>;
+  total: number;
+  viewerReaction: ReactionType | null;
 }
 
 export interface AuthResponse {

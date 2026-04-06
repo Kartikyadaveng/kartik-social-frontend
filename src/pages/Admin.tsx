@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { apiClient } from "@/api/client";
 import { AlertTriangle, Loader2, RefreshCcw, ShieldAlert, Trash2, Users } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 interface AdminUserRow {
   id: string;
   username: string;
   email: string;
+  isVerified: boolean;
   createdAt: string;
 }
 
@@ -15,6 +17,7 @@ const Admin: React.FC = () => {
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [verifyingUserId, setVerifyingUserId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,6 +41,35 @@ const Admin: React.FC = () => {
       setUsers([]);
     } finally {
       setLoadingUsers(false);
+    }
+  };
+
+  const handleVerifyToggle = async (user: AdminUserRow) => {
+    setVerifyingUserId(user.id);
+    setMessage(null);
+    setError(null);
+
+    try {
+      const updated = await apiClient<{ _id: string; isVerified?: boolean }>(`/admin/users/${user.id}/verify`, {
+        method: "PUT",
+        headers: adminHeaders,
+        body: {
+          isVerified: !user.isVerified,
+        },
+      });
+
+      setUsers((prev) =>
+        prev.map((entry) =>
+          entry.id === user.id
+            ? { ...entry, isVerified: Boolean(updated.isVerified) }
+            : entry
+        )
+      );
+      setMessage(Boolean(updated.isVerified) ? `${user.username} is now verified.` : `${user.username} is no longer verified.`);
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : "Couldn't update verification");
+    } finally {
+      setVerifyingUserId(null);
     }
   };
 
@@ -158,26 +190,43 @@ const Admin: React.FC = () => {
                   className="flex items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card/70 p-4"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{user.username}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="truncate font-semibold">{user.username}</p>
+                      {user.isVerified && <VerifiedBadge />}
+                    </div>
                     <p className="truncate text-sm text-muted-foreground">{user.email}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Joined {new Date(user.createdAt).toLocaleString()}
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteUser(user)}
-                    disabled={deletingUserId === user.id}
-                    className="inline-flex items-center gap-2 rounded-xl bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition hover:opacity-90 disabled:opacity-60"
-                  >
-                    {deletingUserId === user.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-4 w-4" />
-                    )}
-                    Remove
-                  </button>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <button
+                      type="button"
+                      onClick={() => handleVerifyToggle(user)}
+                      disabled={verifyingUserId === user.id}
+                      className="inline-flex items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+                    >
+                      {verifyingUserId === user.id
+                        ? <Loader2 className="h-4 w-4 animate-spin" />
+                        : user.isVerified
+                          ? "Remove badge"
+                          : "Verify"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteUser(user)}
+                      disabled={deletingUserId === user.id}
+                      className="inline-flex items-center gap-2 rounded-xl bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground transition hover:opacity-90 disabled:opacity-60"
+                    >
+                      {deletingUserId === user.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                      Remove
+                    </button>
+                  </div>
                 </div>
               ))
             )}

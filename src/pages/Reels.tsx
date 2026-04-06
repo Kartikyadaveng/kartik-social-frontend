@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom";
 import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
-import type { PaginatedPosts, Post, User } from "@/types";
+import type { PaginatedPosts, Post, ReactionSummary, ReactionType, User } from "@/types";
 import {
-  Heart,
   Loader2,
   Maximize,
   MessageCircle,
+  Music2,
   Pause,
   Play,
   Plus,
@@ -16,6 +16,9 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import ReactionButton from "@/components/ReactionButton";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import { REACTION_OPTIONS } from "@/lib/reactions";
 
 const PAGE_SIZE = 4;
 
@@ -36,7 +39,7 @@ interface ReelSurfaceProps {
   reels: Post[];
   me?: User | null;
   mutedState: Record<string, boolean>;
-  likePendingIds: Record<string, boolean>;
+  reactionPendingIds: Record<string, boolean>;
   expandedComments: Record<string, boolean>;
   commentDrafts: Record<string, string>;
   hasMore: boolean;
@@ -48,7 +51,8 @@ interface ReelSurfaceProps {
   onToggleMute: (reelId: string) => void;
   onToggleComments: (reelId: string) => void;
   onCommentDraftChange: (reelId: string, value: string) => void;
-  onLike: (reelId: string) => void;
+  onReact: (reelId: string, reactionType: ReactionType) => void;
+  onRemoveReaction: (reelId: string) => void;
   onComment: (reelId: string) => void;
   onFollow: (authorId: string) => void;
   onOpenOverlay: (reelId: string, currentTime: number) => void;
@@ -60,7 +64,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   reels,
   me,
   mutedState,
-  likePendingIds,
+  reactionPendingIds,
   expandedComments,
   commentDrafts,
   hasMore,
@@ -72,7 +76,8 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   onToggleMute,
   onToggleComments,
   onCommentDraftChange,
-  onLike,
+  onReact,
+  onRemoveReaction,
   onComment,
   onFollow,
   onOpenOverlay,
@@ -87,6 +92,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
   const pointerStartRef = useRef<{ pointerId: number; x: number; y: number; reelId: string } | null>(null);
 
   useEffect(() => {
@@ -158,6 +164,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   useEffect(() => {
     reels.forEach((reel) => {
       const video = videoRefs.current[reel._id];
+      const audio = audioRefs.current[reel._id];
       if (!video) {
         return;
       }
@@ -167,9 +174,13 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
           video.play().catch(() => {
             setPausedState((prev) => ({ ...prev, [reel._id]: true }));
           });
+          if (audio && !(mutedState[reel._id] ?? false)) {
+            audio.play().catch(() => undefined);
+          }
         }
       } else {
         video.pause();
+        audio?.pause();
         setProgressState((prev) => {
           const existing = prev[reel._id];
           if (!existing || existing.currentTime === 0) {
@@ -186,7 +197,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
         });
       }
     });
-  }, [activeReelId, pausedState, reels]);
+  }, [activeReelId, mutedState, pausedState, reels]);
 
   useEffect(() => {
     if (!activeReelId) {
@@ -213,11 +224,15 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
       Object.values(videoRefs.current).forEach((video) => {
         video?.pause();
       });
+      Object.values(audioRefs.current).forEach((audio) => {
+        audio?.pause();
+      });
     };
   }, []);
 
   const togglePlayback = useCallback((reelId: string) => {
     const video = videoRefs.current[reelId];
+    const audio = audioRefs.current[reelId];
     if (!video) {
       return;
     }
@@ -225,13 +240,17 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
     if (video.paused) {
       setPausedState((prev) => ({ ...prev, [reelId]: false }));
       video.play().catch(() => undefined);
+      if (audio && !(mutedState[reelId] ?? false)) {
+        audio.play().catch(() => undefined);
+      }
     } else {
       video.pause();
+      audio?.pause();
       setPausedState((prev) => ({ ...prev, [reelId]: true }));
     }
 
     setPlaybackHintReelId(reelId);
-  }, []);
+  }, [mutedState]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -278,6 +297,21 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   }, [playbackHintReelId]);
 
   useEffect(() => {
+    reels.forEach((reel) => {
+      const audio = audioRefs.current[reel._id];
+      if (!audio) {
+        return;
+      }
+
+      if (mutedState[reel._id] ?? false) {
+        audio.pause();
+      } else if (activeReelId === reel._id && !(pausedState[reel._id] ?? false)) {
+        audio.play().catch(() => undefined);
+      }
+    });
+  }, [activeReelId, mutedState, pausedState, reels]);
+
+  useEffect(() => {
     if (!initialReelId) {
       return;
     }
@@ -304,12 +338,11 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
       {reels.map((reel) => {
         const videoUrl = getReelVideoUrl(reel);
         const resolvedVideoUrl = videoUrl ? resolveAssetUrl(videoUrl) : "";
-        const isLiked = Boolean(me && reel.likes.includes(me._id));
         const isFollowing = Boolean(me && reel.author.followers.includes(me._id));
         const showComments = expandedComments[reel._id] || false;
         const muted = mutedState[reel._id] ?? false;
         const isPaused = pausedState[reel._id] ?? false;
-        const likePending = Boolean(likePendingIds[reel._id]);
+        const reactionPending = Boolean(reactionPendingIds[reel._id]);
         const progress = progressState[reel._id];
         const progressPercent = progress && progress.duration > 0
           ? Math.min(100, (progress.currentTime / progress.duration) * 100)
@@ -383,7 +416,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                   autoPlay
                   loop
                   playsInline
-                  muted={muted}
+                  muted={Boolean(reel.sound) || muted}
                   controls={false}
                   preload={activeReelId === reel._id ? "auto" : "metadata"}
                   onLoadedMetadata={(event) => {
@@ -419,11 +452,23 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                         duration,
                       },
                     }));
+                    const audio = audioRefs.current[reel._id];
+                    if (audio && reel.sound?.duration) {
+                      const targetTime = currentTime % reel.sound.duration;
+                      if (Math.abs(audio.currentTime - targetTime) > 0.35) {
+                        audio.currentTime = targetTime;
+                      }
+                    }
                   }}
                   onPlay={() => {
+                    const audio = audioRefs.current[reel._id];
+                    if (audio && !muted) {
+                      audio.play().catch(() => undefined);
+                    }
                     setPausedState((prev) => ({ ...prev, [reel._id]: false }));
                   }}
                   onPause={() => {
+                    audioRefs.current[reel._id]?.pause();
                     if (activeReelId === reel._id) {
                       setPausedState((prev) => ({ ...prev, [reel._id]: true }));
                     }
@@ -436,8 +481,22 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                         duration: prev[reel._id]?.duration || 0,
                       },
                     }));
+                    if (audioRefs.current[reel._id]) {
+                      audioRefs.current[reel._id].currentTime = 0;
+                    }
                   }}
                 />
+                {reel.sound && (
+                  <audio
+                    ref={(node) => {
+                      audioRefs.current[reel._id] = node;
+                    }}
+                    src={resolveAssetUrl(reel.sound.audioUrl)}
+                    loop
+                    preload={activeReelId === reel._id ? "auto" : "metadata"}
+                    muted={muted}
+                  />
+                )}
               </div>
             ) : (
               <div className="absolute inset-0 flex items-center justify-center bg-black text-sm text-white/60">
@@ -504,7 +563,10 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                     )}
                   </div>
                   <div>
-                    <p className="text-sm font-semibold">{reel.author.displayName}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold">{reel.author.displayName}</p>
+                      {reel.author.isVerified && <VerifiedBadge className="h-4 w-4" />}
+                    </div>
                     <p className="text-xs text-white/65">@{reel.author.username}</p>
                   </div>
                   {me?._id !== reel.author._id && (
@@ -521,6 +583,22 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                 </div>
 
                 <p className="max-w-xl text-sm leading-6 text-white/92">{reel.caption}</p>
+                {reel.sound && (
+                  <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-xs font-semibold text-white/85">
+                    <Music2 className="h-3.5 w-3.5" />
+                    {reel.sound.title}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {REACTION_OPTIONS.filter((option) => (reel.reactions?.[option.type] || 0) > 0)
+                    .slice(0, 4)
+                    .map((option) => (
+                      <span key={option.type} className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/80">
+                        {option.emoji} {reel.reactions[option.type]}
+                      </span>
+                    ))}
+                </div>
 
                 <div className="rounded-[1.5rem] bg-black/35 p-3 backdrop-blur-md">
                   <button
@@ -538,7 +616,10 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                       ) : (
                         reel.comments.map((comment) => (
                           <p key={comment._id} className="text-sm">
-                            <span className="font-semibold">{comment.author.username}</span>{" "}
+                            <span className="inline-flex items-center gap-1 font-semibold">
+                              {comment.author.username}
+                              {comment.author.isVerified && <VerifiedBadge className="h-3.5 w-3.5" />}
+                            </span>{" "}
                             <span className="text-white/85">{comment.text}</span>
                           </p>
                         ))
@@ -570,17 +651,17 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
               </div>
 
               <div className="flex shrink-0 flex-col items-center gap-5 pb-2">
-                <button
-                  onClick={() => onLike(reel._id)}
-                  disabled={likePending}
-                  data-reel-action
-                  className="flex flex-col items-center gap-1 text-white disabled:opacity-60"
-                >
-                  <div className="rounded-full bg-white/10 p-3 backdrop-blur">
-                    <Heart className={`h-6 w-6 ${isLiked ? "fill-red-500 text-red-500" : ""}`} />
-                  </div>
-                  <span className="text-xs font-semibold">{reel.likes.length}</span>
-                </button>
+                <div data-reel-action className={reactionPending ? "opacity-60" : ""}>
+                  <ReactionButton
+                    viewerReaction={reel.viewerReaction}
+                    total={reel.reactionTotal}
+                    onReact={(reactionType) => onReact(reel._id, reactionType)}
+                    onRemove={() => onRemoveReaction(reel._id)}
+                    className="flex flex-col items-center gap-1 text-white"
+                    countClassName="text-xs font-semibold text-white"
+                    pickerClassName="left-auto right-0"
+                  />
+                </div>
 
                 <button
                   onClick={() => onToggleComments(reel._id)}
@@ -628,7 +709,7 @@ const Reels: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [nextOffset, setNextOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
-  const [likePendingIds, setLikePendingIds] = useState<Record<string, boolean>>({});
+  const [reactionPendingIds, setReactionPendingIds] = useState<Record<string, boolean>>({});
   const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [mutedState, setMutedState] = useState<Record<string, boolean>>({});
@@ -761,19 +842,75 @@ const Reels: React.FC = () => {
     setReels((prev) => prev.map((reel) => (reel._id === updated._id ? updated : reel)));
   }, []);
 
-  const handleLike = async (reelId: string) => {
-    if (likePendingIds[reelId]) {
+  const applyReactionSummary = useCallback((reelId: string, summary: ReactionSummary) => {
+    if (!me?._id) {
       return;
     }
 
-    setLikePendingIds((prev) => ({ ...prev, [reelId]: true }));
+    setReels((prev) =>
+      prev.map((reel) => {
+        if (reel._id !== reelId) {
+          return reel;
+        }
+
+        const nextLikes = new Set(reel.likes);
+        if (summary.viewerReaction === "like") {
+          nextLikes.add(me._id);
+        } else {
+          nextLikes.delete(me._id);
+        }
+
+        return {
+          ...reel,
+          likes: Array.from(nextLikes),
+          reactions: summary.counts,
+          reactionTotal: summary.total,
+          viewerReaction: summary.viewerReaction,
+        };
+      })
+    );
+  }, [me?._id]);
+
+  const handleReaction = async (reelId: string, reactionType: ReactionType) => {
+    if (reactionPendingIds[reelId]) {
+      return;
+    }
+
+    setReactionPendingIds((prev) => ({ ...prev, [reelId]: true }));
     try {
-      const updated = await apiClient<Post>(`/posts/${reelId}/like`, { method: "POST" });
-      patchReel(updated);
+      const summary = await apiClient<ReactionSummary>("/reactions", {
+        method: "POST",
+        body: {
+          reelId,
+          type: reactionType,
+        },
+      });
+      applyReactionSummary(reelId, summary);
     } catch (error) {
       console.error(error);
     } finally {
-      setLikePendingIds((prev) => ({ ...prev, [reelId]: false }));
+      setReactionPendingIds((prev) => ({ ...prev, [reelId]: false }));
+    }
+  };
+
+  const handleRemoveReaction = async (reelId: string) => {
+    if (reactionPendingIds[reelId]) {
+      return;
+    }
+
+    setReactionPendingIds((prev) => ({ ...prev, [reelId]: true }));
+    try {
+      const summary = await apiClient<ReactionSummary>("/reactions", {
+        method: "DELETE",
+        body: {
+          reelId,
+        },
+      });
+      applyReactionSummary(reelId, summary);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setReactionPendingIds((prev) => ({ ...prev, [reelId]: false }));
     }
   };
 
@@ -865,7 +1002,7 @@ const Reels: React.FC = () => {
             reels={playableReels}
             me={me}
             mutedState={mutedState}
-            likePendingIds={likePendingIds}
+            reactionPendingIds={reactionPendingIds}
             expandedComments={expandedComments}
             commentDrafts={commentDrafts}
             hasMore={hasMore}
@@ -878,7 +1015,8 @@ const Reels: React.FC = () => {
             onCommentDraftChange={(reelId, value) =>
               setCommentDrafts((prev) => ({ ...prev, [reelId]: value }))
             }
-            onLike={handleLike}
+            onReact={handleReaction}
+            onRemoveReaction={handleRemoveReaction}
             onComment={handleComment}
             onFollow={handleFollow}
             onOpenOverlay={(reelId, currentTime) => {
@@ -904,7 +1042,7 @@ const Reels: React.FC = () => {
             reels={playableReels}
             me={me}
             mutedState={mutedState}
-            likePendingIds={likePendingIds}
+            reactionPendingIds={reactionPendingIds}
             expandedComments={expandedComments}
             commentDrafts={commentDrafts}
             hasMore={hasMore}
@@ -918,7 +1056,8 @@ const Reels: React.FC = () => {
             onCommentDraftChange={(reelId, value) =>
               setCommentDrafts((prev) => ({ ...prev, [reelId]: value }))
             }
-            onLike={handleLike}
+            onReact={handleReaction}
+            onRemoveReaction={handleRemoveReaction}
             onComment={handleComment}
             onFollow={handleFollow}
             onOpenOverlay={(reelId, currentTime) => {

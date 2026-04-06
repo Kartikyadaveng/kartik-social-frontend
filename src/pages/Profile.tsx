@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Comment, Post, ProfileSummary, User } from "@/types";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import {
   Clapperboard,
   Grid3X3,
@@ -36,7 +37,7 @@ const MediaThumb: React.FC<{ post: Post }> = ({ post }) => {
   if (!primaryMedia) {
     return (
       <div className="flex h-full w-full items-center justify-center p-4 text-center text-xs text-muted-foreground">
-        {post.caption || "No media"}
+        {post.caption || "Nothing shared yet"}
       </div>
     );
   }
@@ -84,7 +85,7 @@ const ContentGrid: React.FC<{
             {isVideoPost(post) ? "Reel" : "Post"}
           </div>
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-4 px-3 py-3 text-sm font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
-            <span>{post.likes.length} likes</span>
+            <span>{post.reactionTotal} reactions</span>
             <span>{post.comments.length} comments</span>
           </div>
         </button>
@@ -188,7 +189,7 @@ const Profile: React.FC = () => {
     reloadProfile()
       .catch((loadError) => {
         console.error(loadError);
-        setError(loadError instanceof Error ? loadError.message : "Failed to load profile");
+        setError(loadError instanceof Error ? loadError.message : "Couldn't load this profile");
       })
       .finally(() => setLoading(false));
   }, [reloadProfile]);
@@ -256,7 +257,7 @@ const Profile: React.FC = () => {
       }
     } catch (followError) {
       console.error(followError);
-      setError(followError instanceof Error ? followError.message : "Follow action failed");
+      setError(followError instanceof Error ? followError.message : "Couldn't update that follow");
     }
   };
 
@@ -282,10 +283,10 @@ const Profile: React.FC = () => {
       await updateProfile(formData);
       await reloadProfile();
       setEditOpen(false);
-      setMessage("Profile updated");
+      setMessage("Profile saved");
     } catch (saveError) {
       console.error(saveError);
-      setError(saveError instanceof Error ? saveError.message : "Profile update failed");
+      setError(saveError instanceof Error ? saveError.message : "Couldn't save your profile");
     } finally {
       setSavingProfile(false);
     }
@@ -293,12 +294,12 @@ const Profile: React.FC = () => {
 
   const handleChangePassword = async () => {
     if (!passwordForm.oldPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
-      setError("Fill in all password fields");
+      setError("Enter all password fields");
       return;
     }
 
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setError("New password and confirm password must match");
+      setError("Your new passwords need to match");
       return;
     }
 
@@ -318,7 +319,7 @@ const Profile: React.FC = () => {
       setMessage("Password updated");
     } catch (passwordError) {
       console.error(passwordError);
-      setError(passwordError instanceof Error ? passwordError.message : "Password update failed");
+      setError(passwordError instanceof Error ? passwordError.message : "Couldn't update your password");
     } finally {
       setChangingPassword(false);
     }
@@ -326,7 +327,7 @@ const Profile: React.FC = () => {
 
   const handleDeleteAccount = async () => {
     const confirmed = window.confirm(
-      "Delete this account permanently? This removes your profile, posts, reels, messages, likes, comments, and follows."
+      "Delete your account for good? This will remove your profile, posts, reels, messages, likes, comments, and follows."
     );
     if (!confirmed) return;
 
@@ -336,7 +337,7 @@ const Profile: React.FC = () => {
       window.location.assign("/login");
     } catch (deleteError) {
       console.error(deleteError);
-      setError(deleteError instanceof Error ? deleteError.message : "Account deletion failed");
+      setError(deleteError instanceof Error ? deleteError.message : "Couldn't delete your account");
       setDeleting(false);
     }
   };
@@ -350,7 +351,7 @@ const Profile: React.FC = () => {
   }
 
   if (!profile) {
-    return <p className="py-24 text-center text-muted-foreground">Profile not found.</p>;
+    return <p className="py-24 text-center text-muted-foreground">This profile isn't available.</p>;
   }
 
   return (
@@ -377,9 +378,12 @@ const Profile: React.FC = () => {
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0">
                     <div className="flex items-center gap-3">
-                      <h1 className="truncate font-display text-3xl font-bold text-foreground">
-                        {profile.displayName}
-                      </h1>
+                      <div className="flex items-center gap-2">
+                        <h1 className="truncate font-display text-3xl font-bold text-foreground">
+                          {profile.displayName}
+                        </h1>
+                        {profile.isVerified && <VerifiedBadge />}
+                      </div>
                       {isMe && (
                         <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-primary">
                           You
@@ -388,7 +392,7 @@ const Profile: React.FC = () => {
                     </div>
                     <p className="mt-2 text-sm text-muted-foreground">@{profile.username}</p>
                     <p className="mt-4 max-w-2xl text-sm leading-6 text-foreground/80">
-                      {profile.bio || "No bio yet. Add one from account settings."}
+                      {profile.bio || "Add a short bio to tell people a little about you."}
                     </p>
                   </div>
 
@@ -507,7 +511,7 @@ const Profile: React.FC = () => {
                     <span className="text-sm font-semibold">{tab.label}</span>
                   </div>
                   <p className={`mt-2 text-xs ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
-                    {tab.count} items
+                    {tab.count} saved here
                   </p>
                 </button>
               );
@@ -519,9 +523,9 @@ const Profile: React.FC = () => {
           <section className="space-y-3">
             {comments.length === 0 ? (
               <div className="rounded-[2rem] border border-dashed border-border/70 bg-card/40 px-6 py-16 text-center">
-                <p className="font-display text-2xl font-bold text-foreground">No comments yet</p>
+                <p className="font-display text-2xl font-bold text-foreground">No replies yet</p>
                 <p className="mt-3 text-sm text-muted-foreground">
-                  Start commenting on posts and reels to build your conversation history.
+                  Join the conversation and your replies will show up here.
                 </p>
               </div>
             ) : (
@@ -553,7 +557,7 @@ const Profile: React.FC = () => {
                       onClick={() => setSelectedPost(comment.post || null)}
                       className="rounded-full border border-border bg-background/80 px-4 py-2 text-sm font-semibold"
                     >
-                      Open post
+                      View post
                     </button>
                   )}
                 </div>
@@ -567,7 +571,7 @@ const Profile: React.FC = () => {
               activeTab === "reels"
                 ? "No reels yet"
                 : activeTab === "likes"
-                  ? "No liked content yet"
+                  ? "No likes yet"
                   : "No posts yet"
             }
             onSelect={setSelectedPost}
@@ -604,7 +608,10 @@ const Profile: React.FC = () => {
             <div className="flex flex-col p-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="font-semibold">@{selectedPost.author.username}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold">@{selectedPost.author.username}</p>
+                    {selectedPost.author.isVerified && <VerifiedBadge />}
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground">{formatDate(selectedPost.createdAt)}</p>
                 </div>
                 <button
@@ -615,18 +622,21 @@ const Profile: React.FC = () => {
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className="mt-4 text-sm leading-6 text-foreground">{selectedPost.caption || "No caption"}</p>
+              <p className="mt-4 text-sm leading-6 text-foreground">{selectedPost.caption || "No caption yet"}</p>
               <div className="mt-4 flex gap-6 border-y border-border py-4 text-sm">
-                <span>{selectedPost.likes.length} likes</span>
+                <span>{selectedPost.reactionTotal} reactions</span>
                 <span>{selectedPost.comments.length} comments</span>
               </div>
               <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
                 {selectedPost.comments.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No comments yet.</p>
+                  <p className="text-sm text-muted-foreground">No replies yet.</p>
                 ) : (
                   selectedPost.comments.map((comment) => (
                     <div key={comment._id} className="rounded-2xl bg-secondary/60 px-4 py-3">
-                      <p className="text-sm font-semibold">@{comment.author.username}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-semibold">@{comment.author.username}</p>
+                        {comment.author.isVerified && <VerifiedBadge className="h-3.5 w-3.5" />}
+                      </div>
                       <p className="mt-1 text-sm text-foreground/85">{comment.text}</p>
                     </div>
                   ))
@@ -649,7 +659,7 @@ const Profile: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-display text-2xl font-bold">Edit profile</p>
-                <p className="mt-1 text-sm text-muted-foreground">Update your public account details.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Refresh how your profile looks across the app.</p>
               </div>
               <button type="button" onClick={() => setEditOpen(false)} className="rounded-full bg-secondary p-2">
                 <X className="h-4 w-4" />
@@ -683,7 +693,7 @@ const Profile: React.FC = () => {
                 />
               </label>
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold">Profile image</span>
+                <span className="mb-2 block text-sm font-semibold">Profile photo</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -731,7 +741,7 @@ const Profile: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-display text-2xl font-bold">Change password</p>
-                <p className="mt-1 text-sm text-muted-foreground">Keep your account secure.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Change it anytime to keep your account secure.</p>
               </div>
               <button type="button" onClick={() => setPasswordOpen(false)} className="rounded-full bg-secondary p-2">
                 <X className="h-4 w-4" />
@@ -759,7 +769,7 @@ const Profile: React.FC = () => {
               />
               <input
                 type="password"
-                placeholder="Confirm new password"
+                placeholder="Confirm your new password"
                 value={passwordForm.confirmPassword}
                 onChange={(event) =>
                   setPasswordForm((prev) => ({ ...prev, confirmPassword: event.target.value }))
@@ -809,8 +819,8 @@ const Profile: React.FC = () => {
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {followSheet === "followers"
-                      ? "People who follow your profile."
-                      : "People you are currently following."}
+                      ? "People keeping up with your profile."
+                      : "People you're following right now."}
                   </p>
                 </div>
               </div>
@@ -822,7 +832,7 @@ const Profile: React.FC = () => {
             <div className="mt-6 max-h-[60vh] space-y-3 overflow-y-auto pr-1">
               {(followSheet === "followers" ? followers : following).length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">
-                  {followSheet === "followers" ? "No followers yet." : "Not following anyone yet."}
+                  {followSheet === "followers" ? "No followers yet." : "You aren't following anyone yet."}
                 </div>
               ) : (
                 (followSheet === "followers" ? followers : following).map((person) => {
@@ -848,7 +858,10 @@ const Profile: React.FC = () => {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold">{person.displayName}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="truncate text-sm font-semibold">{person.displayName}</p>
+                            {person.isVerified && <VerifiedBadge className="h-3.5 w-3.5" />}
+                          </div>
                           <p className="truncate text-xs text-muted-foreground">@{person.username}</p>
                         </div>
                       </div>

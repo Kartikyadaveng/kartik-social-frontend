@@ -1,15 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import type { Post } from "@/types";
+import type { Post, ReactionSummary, ReactionType } from "@/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiClient, resolveAssetUrl } from "@/api/client";
 import {
-  Heart,
   MessageCircle,
   Share2,
   Bookmark,
   MoreHorizontal,
   Trash2,
 } from "lucide-react";
+import ReactionButton from "@/components/ReactionButton";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import { REACTION_OPTIONS } from "@/lib/reactions";
 
 interface PostCardProps {
   post: Post;
@@ -23,8 +25,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   const [showComments, setShowComments] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [showHeartBurst, setShowHeartBurst] = useState(false);
-  const [likePending, setLikePending] = useState(false);
+  const [reactionPending, setReactionPending] = useState(false);
   const lastTapRef = useRef(0);
   const singleTapTimeoutRef = useRef<number | null>(null);
 
@@ -39,28 +40,61 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   const comments = post?.comments || [];
   const media = post?.media || [];
   const primaryMediaUrl = resolveAssetUrl(media[0]?.url);
-  const isLiked = user ? likes.includes(user._id) : false;
   const isOwnPost = user?._id === author._id;
 
-  const handleLike = async () => {
-    if (likePending) return;
+  const applyReactionSummary = (summary: ReactionSummary) => {
+    if (!user) {
+      return;
+    }
 
-    setLikePending(true);
+    const nextLikes = new Set(likes);
+    if (summary.viewerReaction === "like") {
+      nextLikes.add(user._id);
+    } else {
+      nextLikes.delete(user._id);
+    }
+
+    onUpdate?.({
+      ...post,
+      likes: Array.from(nextLikes),
+      reactions: summary.counts,
+      reactionTotal: summary.total,
+      viewerReaction: summary.viewerReaction,
+    });
+  };
+
+  const handleReaction = async (reactionType: ReactionType) => {
+    if (reactionPending) return;
+
+    setReactionPending(true);
     try {
-      const updated = await apiClient<Post>(`/posts/${post._id}/like`, { method: "POST" });
-      onUpdate?.(updated);
+      const summary = await apiClient<ReactionSummary>("/reactions", {
+        method: "POST",
+        body: { postId: post._id, type: reactionType },
+      });
+      applyReactionSummary(summary);
     } catch (err) {
-      console.error("Like failed:", err);
+      console.error("Reaction failed:", err);
     } finally {
-      setLikePending(false);
+      setReactionPending(false);
     }
   };
 
-  const triggerHeartBurst = () => {
-    setShowHeartBurst(false);
-    window.setTimeout(() => {
-      setShowHeartBurst(true);
-    }, 0);
+  const handleRemoveReaction = async () => {
+    if (reactionPending || !post.viewerReaction) return;
+
+    setReactionPending(true);
+    try {
+      const summary = await apiClient<ReactionSummary>("/reactions", {
+        method: "DELETE",
+        body: { postId: post._id },
+      });
+      applyReactionSummary(summary);
+    } catch (err) {
+      console.error("Reaction removal failed:", err);
+    } finally {
+      setReactionPending(false);
+    }
   };
 
   const handleMediaTap = () => {
@@ -74,11 +108,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
       }
 
       lastTapRef.current = 0;
-      triggerHeartBurst();
-
-      if (!isLiked) {
-        handleLike().catch?.(() => undefined);
-      }
+      handleReaction("like").catch?.(() => undefined);
 
       return;
     }
@@ -157,18 +187,6 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   }, [isPreviewOpen]);
 
   useEffect(() => {
-    if (!showHeartBurst) return;
-
-    const timeoutId = window.setTimeout(() => {
-      setShowHeartBurst(false);
-    }, 850);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [showHeartBurst]);
-
-  useEffect(() => {
     return () => {
       if (singleTapTimeoutRef.current) {
         window.clearTimeout(singleTapTimeoutRef.current);
@@ -193,7 +211,10 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
           </div>
 
           <div>
-            <p className="text-sm font-semibold">{author.displayName || "Someone"}</p>
+            <div className="flex items-center gap-2">
+              <p className="text-sm font-semibold">{author.displayName || "Someone"}</p>
+              {author.isVerified && <VerifiedBadge />}
+            </div>
             <p className="text-xs text-muted-foreground">{`@${author.username} · ${timeAgo(post.createdAt)}`}</p>
           </div>
         </div>
@@ -225,24 +246,21 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
               <img src={primaryMediaUrl} alt="Post" className="h-full w-full object-cover" />
             </button>
           )}
-          {showHeartBurst && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <Heart className="h-24 w-24 animate-[ping_0.45s_ease-out_1] fill-white text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.45)]" />
-              <Heart className="absolute h-20 w-20 animate-[pulse_0.75s_ease-out_1] fill-white text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.45)]" />
-            </div>
-          )}
         </div>
       )}
 
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-4">
-          <button onClick={handleLike} disabled={likePending} className="disabled:opacity-60">
-            <Heart
-              className={`h-6 w-6 ${
-                isLiked ? "fill-red-500 text-red-500" : "text-foreground"
-              }`}
+          <div className={reactionPending ? "opacity-60" : ""}>
+            <ReactionButton
+              viewerReaction={post.viewerReaction}
+              total={post.reactionTotal}
+              onReact={handleReaction}
+              onRemove={handleRemoveReaction}
+              className="text-foreground"
+              countClassName="text-foreground"
             />
-          </button>
+          </div>
 
           <button onClick={() => setShowComments(!showComments)}>
             <MessageCircle className="h-6 w-6 text-foreground" />
@@ -255,7 +273,16 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
       </div>
 
       <div className="px-4 pb-2">
-        <p className="text-sm font-semibold">{likes.length} likes</p>
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <span>{post.reactionTotal} reactions</span>
+          {REACTION_OPTIONS.filter((option) => (post.reactions?.[option.type] || 0) > 0)
+            .slice(0, 3)
+            .map((option) => (
+              <span key={option.type} className="rounded-full bg-secondary px-2 py-1 text-xs">
+                {option.emoji} {post.reactions[option.type]}
+              </span>
+            ))}
+        </div>
         <p className="mt-1 text-sm">
           <span className="font-semibold">{author.username}</span>{" "}
           {post.caption}
@@ -278,7 +305,10 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
         <div className="space-y-2 px-4 pb-2">
           {comments.map((c) => (
             <p key={c._id} className="text-sm">
-              <span className="font-semibold">{c.author?.username || "member"}</span>{" "}
+              <span className="inline-flex items-center gap-1 font-semibold">
+                {c.author?.username || "member"}
+                {c.author?.isVerified && <VerifiedBadge className="h-3.5 w-3.5" />}
+              </span>{" "}
               {c.text}
             </p>
           ))}

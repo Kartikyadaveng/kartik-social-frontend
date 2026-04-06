@@ -1,7 +1,9 @@
 import React, { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiUpload } from "@/api/client";
-import { ArrowLeft, Clapperboard, Upload, X } from "lucide-react";
+import type { Sound } from "@/types";
+import SoundLibraryModal from "@/components/SoundLibraryModal";
+import { ArrowLeft, Clapperboard, Music2, Upload, X } from "lucide-react";
 
 const MAX_REEL_SIZE_BYTES = 100 * 1024 * 1024;
 
@@ -11,6 +13,8 @@ const CreateReel: React.FC = () => {
   const [caption, setCaption] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
+  const [soundPickerOpen, setSoundPickerOpen] = useState(false);
+  const [selectedSound, setSelectedSound] = useState<Sound | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -46,6 +50,9 @@ const CreateReel: React.FC = () => {
       const formData = new FormData();
       formData.append("caption", caption);
       formData.append("video", file);
+      if (selectedSound?.id) {
+        formData.append("soundId", selectedSound.id);
+      }
       await apiUpload("/reels", formData);
       navigate("/reels");
     } catch (error) {
@@ -103,6 +110,31 @@ const CreateReel: React.FC = () => {
             className="w-full resize-none rounded-xl border border-border bg-muted p-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
           />
 
+          <div className="rounded-[1.4rem] border border-border/70 bg-background/70 p-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="rounded-full bg-primary/10 p-3 text-primary">
+                  <Music2 className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">
+                    {selectedSound ? selectedSound.title : "Add music"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {selectedSound ? "This track will play with your reel." : "Pick a sound from your library."}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSoundPickerOpen(true)}
+                className="rounded-full border border-border bg-background px-4 py-2 text-sm font-semibold"
+              >
+                {selectedSound ? "Change" : "Select music"}
+              </button>
+            </div>
+          </div>
+
           <button
             onClick={handleSubmit}
             disabled={loading || !file}
@@ -132,6 +164,16 @@ const CreateReel: React.FC = () => {
           )}
         </div>
       </div>
+
+      <SoundLibraryModal
+        open={soundPickerOpen}
+        selectedSound={selectedSound}
+        onClose={() => setSoundPickerOpen(false)}
+        onSelect={(sound) => {
+          setSelectedSound(sound);
+          setSoundPickerOpen(false);
+        }}
+      />
     </div>
   );
 };
