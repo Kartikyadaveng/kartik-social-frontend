@@ -13,6 +13,14 @@ export interface User {
   createdAt: string;
 }
 
+export interface ProfileSummary extends User {
+  stats: {
+    posts: number;
+    followers: number;
+    following: number;
+  };
+}
+
 export interface Post {
   _id: string;
   author: User;
@@ -29,6 +37,7 @@ export interface Comment {
   author: User;
   text: string;
   createdAt: string;
+  post?: Post;
 }
 
 export interface Message {

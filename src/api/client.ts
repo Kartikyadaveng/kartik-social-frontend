@@ -27,14 +27,19 @@ export async function apiClient<T = unknown>(
   const config: RequestInit = {
     method: options.method || "GET",
     headers: {
-      "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
   };
 
-  if (options.body) {
+  if (options.body instanceof FormData) {
+    config.body = options.body;
+  } else if (options.body) {
     config.body = JSON.stringify(options.body);
+    config.headers = {
+      "Content-Type": "application/json",
+      ...config.headers,
+    };
   }
 
   const res = await fetch(`${API_BASE}${endpoint}`, config);

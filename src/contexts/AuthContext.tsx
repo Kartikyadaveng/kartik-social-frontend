@@ -9,7 +9,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   signup: (username: string, email: string, password: string) => Promise<void>;
   logout: () => void;
-  updateProfile: (data: Partial<User>) => Promise<void>;
+  updateProfile: (data: Partial<User> | FormData) => Promise<void>;
   deleteAccount: () => Promise<void>;
 }
 
@@ -66,8 +66,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   }, []);
 
-  const updateProfile = useCallback(async (data: Partial<User>) => {
-    const updated = await apiClient<User>("/auth/profile", {
+  const updateProfile = useCallback(async (data: Partial<User> | FormData) => {
+    const updated = await apiClient<User>("/users/me", {
       method: "PUT",
       body: data,
     });
