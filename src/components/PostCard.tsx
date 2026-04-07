@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import ReactionButton from "@/components/ReactionButton";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import ShareToDMModal from "@/components/ShareToDMModal";
 import { REACTION_OPTIONS } from "@/lib/reactions";
 
 interface PostCardProps {
@@ -26,6 +27,7 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
   const [deleting, setDeleting] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [reactionPending, setReactionPending] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const lastTapRef = useRef(0);
   const singleTapTimeoutRef = useRef<number | null>(null);
 
@@ -266,7 +268,9 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
             <MessageCircle className="h-6 w-6 text-foreground" />
           </button>
 
-          <Share2 className="h-6 w-6 text-foreground" />
+          <button type="button" onClick={() => setShareOpen(true)}>
+            <Share2 className="h-6 w-6 text-foreground" />
+          </button>
         </div>
 
         <Bookmark className="h-6 w-6 text-foreground" />
@@ -348,6 +352,13 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
           </div>
         </div>
       )}
+
+      <ShareToDMModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        content={post}
+        kind={media[0]?.type === "video" ? "reel" : "post"}
+      />
     </article>
   );
 };

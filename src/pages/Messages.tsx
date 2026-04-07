@@ -3,8 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePresence } from "@/contexts/PresenceContext";
-import type { Conversation, Message, User } from "@/types";
-import { Loader2, Search, Send } from "lucide-react";
+import type { Conversation, Message, SharedContentPreview, User } from "@/types";
+import { Loader2, Search, Send, Play } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 const AI_BOT_ID = "ai-bot";
 
@@ -31,6 +33,79 @@ function formatLastSeen(lastSeen?: string) {
   return `Seen ${Math.floor(diffHours / 24)}d ago`;
 }
 
+function getMessageSummary(message: Message | null) {
+  if (!message) {
+    return "Say hello";
+  }
+
+  if (message.text) {
+    return message.text;
+  }
+
+  if (message.sharedReel) {
+    return "Shared a reel";
+  }
+
+  if (message.sharedPost) {
+    return "Shared a post";
+  }
+
+  if (message.reelId) {
+    return "Shared a reel";
+  }
+
+  if (message.postId) {
+    return "Shared a post";
+  }
+
+  return "Say hello";
+}
+
+const SharedMessageCard: React.FC<{
+  content: SharedContentPreview;
+  onOpen: (content: SharedContentPreview) => void;
+}> = ({ content, onOpen }) => {
+  const previewMedia = content.media[0];
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(content)}
+      className="mt-2 w-full min-w-[220px] max-w-xs overflow-hidden rounded-[1.2rem] border border-border/70 bg-background/70 text-left"
+    >
+      <div className="relative aspect-[1.05] bg-muted">
+        {previewMedia ? (
+          previewMedia.type === "video" ? (
+            <>
+              <video src={resolveAssetUrl(previewMedia.url)} className="h-full w-full object-cover" muted playsInline />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="rounded-full bg-black/55 p-3 text-white">
+                  <Play className="h-4 w-4 fill-current" />
+                </div>
+              </div>
+            </>
+          ) : (
+            <img src={resolveAssetUrl(previewMedia.url)} alt="" className="h-full w-full object-cover" />
+          )
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">Preview</div>
+        )}
+      </div>
+
+      <div className="space-y-1 p-3">
+        <div className="flex items-center gap-2">
+          <p className="truncate text-sm font-semibold">{content.author.displayName}</p>
+          {content.author.isVerified && <VerifiedBadge className="h-3.5 w-3.5" />}
+        </div>
+        <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+          {content.kind === "reel" ? "Shared reel" : "Shared post"}
+        </p>
+        <p className="line-clamp-2 text-sm text-muted-foreground">{content.caption || "Open to view"}</p>
+      </div>
+    </button>
+  );
+};
+
 const Messages: React.FC = () => {
   const { user: me } = useAuth();
   const { isUserOnline, socket } = usePresence();
@@ -44,6 +119,7 @@ const Messages: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<User[]>([]);
   const [typingUserId, setTypingUserId] = useState<string | null>(null);
+  const [previewContent, setPreviewContent] = useState<SharedContentPreview | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -292,7 +368,7 @@ const Messages: React.FC = () => {
                 <div className="flex-1 text-left">
                   <p className="text-sm font-semibold">{conversation.participant.displayName}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {conversation.lastMessage?.text || "Say hello"}
+                    {getMessageSummary(conversation.lastMessage)}
                   </p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
                     {conversation.participant._id === AI_BOT_ID || isUserOnline(conversation.participant._id)
@@ -341,18 +417,29 @@ const Messages: React.FC = () => {
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
               {messages.map((message) => {
                 const isMine = message.sender._id === me?._id;
+                const sharedContent = message.sharedReel || message.sharedPost || null;
+                const sharedLabel = message.reelId ? "Shared reel" : message.postId ? "Shared post" : "";
                 return (
                   <div key={message._id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
                     <div>
-                      <div
-                        className={`max-w-xs rounded-2xl px-4 py-2 text-sm ${
-                          isMine
-                            ? "rounded-br-sm bg-primary text-primary-foreground"
-                            : "rounded-bl-sm bg-secondary text-secondary-foreground"
-                        }`}
-                      >
-                        {message.text}
-                      </div>
+                      {message.text ? (
+                        <div
+                          className={`max-w-xs rounded-2xl px-4 py-2 text-sm ${
+                            isMine
+                              ? "rounded-br-sm bg-primary text-primary-foreground"
+                              : "rounded-bl-sm bg-secondary text-secondary-foreground"
+                          }`}
+                        >
+                          {message.text}
+                        </div>
+                      ) : null}
+                      {sharedContent ? (
+                        <SharedMessageCard content={sharedContent} onOpen={setPreviewContent} />
+                      ) : sharedLabel ? (
+                        <div className="mt-2 rounded-2xl border border-border/70 bg-background/70 px-4 py-3 text-sm text-muted-foreground">
+                          {sharedLabel} unavailable
+                        </div>
+                      ) : null}
                       {isMine && (
                         <p className="mt-1 text-right text-[11px] text-muted-foreground">
                           {message.read ? "Seen" : "Delivered"}
@@ -395,6 +482,47 @@ const Messages: React.FC = () => {
           </div>
         )}
       </div>
+
+      <Dialog open={Boolean(previewContent)} onOpenChange={(open) => !open && setPreviewContent(null)}>
+        <DialogContent className="max-w-4xl overflow-hidden rounded-[1.75rem] border border-border/70 bg-card p-0">
+          {previewContent && (
+            <div className="grid max-h-[85vh] md:grid-cols-[1.2fr_0.8fr]">
+              <div className="bg-black">
+                {previewContent.media[0]?.type === "video" ? (
+                  <video
+                    src={resolveAssetUrl(previewContent.media[0].url)}
+                    className="h-full w-full object-contain"
+                    controls
+                    autoPlay
+                    playsInline
+                  />
+                ) : (
+                  <img
+                    src={resolveAssetUrl(previewContent.media[0]?.url)}
+                    alt=""
+                    className="h-full w-full object-contain"
+                  />
+                )}
+              </div>
+              <div className="space-y-4 p-6">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold">{previewContent.author.displayName}</p>
+                    {previewContent.author.isVerified && <VerifiedBadge />}
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">@{previewContent.author.username}</p>
+                </div>
+                <p className="rounded-2xl bg-secondary/50 px-4 py-3 text-sm leading-6 text-foreground">
+                  {previewContent.caption || "No caption yet."}
+                </p>
+                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
+                  {previewContent.kind === "reel" ? "Reel" : "Post"} • {new Date(previewContent.createdAt).toLocaleString()}
+                </p>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

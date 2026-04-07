@@ -12,6 +12,7 @@ import {
   Pause,
   Play,
   Plus,
+  Share2,
   UserPlus,
   Volume2,
   VolumeX,
@@ -38,6 +39,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import ShareToDMModal from "@/components/ShareToDMModal";
 
 const PAGE_SIZE = 4;
 
@@ -78,6 +80,7 @@ interface ReelSurfaceProps {
   onCloseOverlay: () => void;
   onActiveReelChange?: (reelId: string | null) => void;
   onRequestDelete: (reel: Post) => void;
+  onRequestShare: (reel: Post) => void;
   deletingReelId?: string | null;
 }
 
@@ -105,6 +108,7 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
   onCloseOverlay,
   onActiveReelChange,
   onRequestDelete,
+  onRequestShare,
   deletingReelId,
 }) => {
   const [activeReelId, setActiveReelId] = useState<string | null>(null);
@@ -729,6 +733,17 @@ const ReelSurface: React.FC<ReelSurfaceProps> = ({
                   <span className="text-xs font-semibold">{reel.comments.length}</span>
                 </button>
 
+                <button
+                  onClick={() => onRequestShare(reel)}
+                  data-reel-action
+                  className="flex flex-col items-center gap-1 text-white"
+                >
+                  <div className="rounded-full bg-white/10 p-3 backdrop-blur">
+                    <Share2 className="h-6 w-6" />
+                  </div>
+                  <span className="text-[11px] font-semibold">Share</span>
+                </button>
+
                 {me?._id !== reel.author._id && (
                   <button
                     onClick={() => onFollow(reel.author._id)}
@@ -774,6 +789,7 @@ const Reels: React.FC = () => {
   const [overlayActiveReelId, setOverlayActiveReelId] = useState<string | null>(null);
   const [pageResumeReelId, setPageResumeReelId] = useState<string | null>(null);
   const [pendingDeleteReel, setPendingDeleteReel] = useState<Post | null>(null);
+  const [pendingShareReel, setPendingShareReel] = useState<Post | null>(null);
   const [deletingReelId, setDeletingReelId] = useState<string | null>(null);
   const { toast } = useToast();
 
@@ -1152,6 +1168,7 @@ const Reels: React.FC = () => {
             }}
             onActiveReelChange={setPageActiveReelId}
             onRequestDelete={setPendingDeleteReel}
+            onRequestShare={setPendingShareReel}
             deletingReelId={deletingReelId}
           />
         )}
@@ -1196,6 +1213,7 @@ const Reels: React.FC = () => {
             }}
             onActiveReelChange={setOverlayActiveReelId}
             onRequestDelete={setPendingDeleteReel}
+            onRequestShare={setPendingShareReel}
             deletingReelId={deletingReelId}
           />
         </div>
@@ -1230,6 +1248,13 @@ const Reels: React.FC = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ShareToDMModal
+        open={Boolean(pendingShareReel)}
+        onClose={() => setPendingShareReel(null)}
+        content={pendingShareReel}
+        kind="reel"
+      />
     </>
   );
 };

@@ -47,6 +47,15 @@ export interface Post {
   createdAt: string;
 }
 
+export interface SharedContentPreview {
+  _id: string;
+  author: User;
+  caption: string;
+  media: { url: string; type: "image" | "video" }[];
+  createdAt: string;
+  kind: "post" | "reel";
+}
+
 export interface Comment {
   _id: string;
   author: User;
@@ -60,6 +69,10 @@ export interface Message {
   sender: User;
   receiver: User;
   text: string;
+  postId?: string | null;
+  reelId?: string | null;
+  sharedPost?: SharedContentPreview | null;
+  sharedReel?: SharedContentPreview | null;
   createdAt: string;
   read: boolean;
 }
