@@ -1,10 +1,14 @@
 import React, { useState } from "react";
 import { apiClient } from "@/api/client";
-import { Loader2, Sparkles, Wand2 } from "lucide-react";
+import { Download, ImagePlus, Loader2, Sparkles, Wand2 } from "lucide-react";
 
 interface AiResponse {
   text: string;
   model: string;
+}
+
+interface ImageResponse {
+  imageUrl: string;
 }
 
 const AiStudio: React.FC = () => {
@@ -14,9 +18,13 @@ const AiStudio: React.FC = () => {
   const [captionOutput, setCaptionOutput] = useState("");
   const [hashtagInput, setHashtagInput] = useState("");
   const [hashtagOutput, setHashtagOutput] = useState("");
+  const [imagePrompt, setImagePrompt] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageError, setImageError] = useState("");
   const [loadingChat, setLoadingChat] = useState(false);
   const [loadingCaption, setLoadingCaption] = useState(false);
   const [loadingHashtags, setLoadingHashtags] = useState(false);
+  const [loadingImage, setLoadingImage] = useState(false);
 
   const runAi = async (mode: "chat" | "caption" | "hashtags", input: string) => {
     const response = await apiClient<AiResponse>("/ai/chat", {
@@ -25,6 +33,25 @@ const AiStudio: React.FC = () => {
     });
 
     return response.text;
+  };
+
+  const generateImage = async () => {
+    if (!imagePrompt.trim()) return;
+
+    setLoadingImage(true);
+    setImageError("");
+    try {
+      const response = await apiClient<ImageResponse>("/ai/generate-image", {
+        method: "POST",
+        body: { prompt: imagePrompt },
+      });
+      setImageUrl(response.imageUrl);
+    } catch (error) {
+      console.error(error);
+      setImageError(error instanceof Error ? error.message : "Image generation failed");
+    } finally {
+      setLoadingImage(false);
+    }
   };
 
   return (
@@ -135,6 +162,58 @@ const AiStudio: React.FC = () => {
         </button>
         <div className="mt-4 min-h-24 rounded-xl bg-secondary/60 p-4 text-sm whitespace-pre-wrap">
           {hashtagOutput || "Hashtags will show up here."}
+        </div>
+      </section>
+
+      <section className="glass-card rounded-2xl p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <ImagePlus className="h-5 w-5 text-primary" />
+          <h2 className="font-display text-2xl font-bold">AI Image Generator</h2>
+        </div>
+        <textarea
+          value={imagePrompt}
+          onChange={(event) => setImagePrompt(event.target.value)}
+          placeholder="A futuristic city at sunset"
+          rows={4}
+          className="w-full resize-none rounded-xl border border-border bg-muted p-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
+        />
+        <button
+          onClick={generateImage}
+          disabled={loadingImage || !imagePrompt.trim()}
+          className="mt-4 flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+        >
+          {loadingImage ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+          Generate image
+        </button>
+
+        {imageError && (
+          <div className="mt-4 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
+            {imageError}
+          </div>
+        )}
+
+        <div className="mt-4 overflow-hidden rounded-[1.5rem] border border-border/70 bg-secondary/40">
+          {imageUrl ? (
+            <div className="space-y-4 p-4">
+              <img src={imageUrl} alt={imagePrompt || "Generated"} className="w-full rounded-[1.25rem] object-cover" />
+              <div className="flex flex-wrap gap-3">
+                <a
+                  href={imageUrl}
+                  download="ai-image.png"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-secondary px-4 py-2 text-sm font-semibold text-secondary-foreground"
+                >
+                  <Download className="h-4 w-4" />
+                  Download image
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className="flex min-h-[320px] items-center justify-center p-6 text-center text-sm text-muted-foreground">
+              Your generated image will appear here.
+            </div>
+          )}
         </div>
       </section>
     </div>
