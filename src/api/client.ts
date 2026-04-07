@@ -1,8 +1,14 @@
-export const API_BASE =
+const configuredApiUrl =
+  (import.meta.env.VITE_API_URL as string | undefined)?.trim() ||
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
-  "https://spark-app-api.onrender.com/api";
+  "https://spark-app-api.onrender.com";
 
-const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
+export const API = configuredApiUrl.replace(/\/+$/, "");
+export const API_BASE = `${API}/api`;
+
+console.log("API URL:", API);
+
+const API_ORIGIN = API;
 
 export function resolveAssetUrl(url?: string): string {
   if (!url) return "";
@@ -46,7 +52,7 @@ export async function apiClient<T = unknown>(
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ message: "Request failed" }));
-    throw new Error(error.message || `HTTP ${res.status}`);
+    throw new Error(error.error || error.message || `HTTP ${res.status}`);
   }
 
   return res.json();
@@ -68,7 +74,7 @@ export async function apiUpload<T = unknown>(
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ message: "Upload failed", details: null }));
-    const message = [error.message, error.details].filter(Boolean).join(": ");
+    const message = [error.error || error.message, error.details].filter(Boolean).join(": ");
     throw new Error(message || `HTTP ${res.status}`);
   }
 

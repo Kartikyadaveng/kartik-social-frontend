@@ -100,9 +100,10 @@ const ShareToDMModal: React.FC<ShareToDMModalProps> = ({ open, onClose, content,
       });
       onClose();
     } catch (error) {
+      console.error(error);
       toast({
         title: "Share failed",
-        description: error instanceof Error ? error.message : "Could not share this item.",
+        description: "Failed to share. Try again.",
         variant: "destructive",
       });
     } finally {
