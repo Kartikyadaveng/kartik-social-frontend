@@ -1,12 +1,12 @@
 const configuredApiUrl =
   (import.meta.env.VITE_API_URL as string | undefined)?.trim() ||
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
-  "https://spark-app-api.onrender.com";
+  "https://kartik-social-api.onrender.com";
 
 export const API = configuredApiUrl.replace(/\/+$/, "");
 export const API_BASE = `${API}/api`;
 
-console.log("API URL:", API);
+console.log("API BASE URL:", import.meta.env.VITE_API_URL);
 
 const API_ORIGIN = API;
 
