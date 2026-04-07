@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { apiClient } from "@/api/client";
-import { Download, ImagePlus, Loader2, Sparkles, Wand2 } from "lucide-react";
+import { Copy, Download, ImagePlus, Loader2, Sparkles, Wand2 } from "lucide-react";
 
 interface AiResponse {
   text: string;
@@ -10,6 +10,12 @@ interface AiResponse {
 interface ImageResponse {
   imageUrl: string;
 }
+
+interface BioResponse {
+  bio: string;
+}
+
+const bioTones = ["Professional", "Funny", "Cool", "Attitude", "Minimal"] as const;
 
 const AiStudio: React.FC = () => {
   const [chatInput, setChatInput] = useState("");
@@ -21,10 +27,16 @@ const AiStudio: React.FC = () => {
   const [imagePrompt, setImagePrompt] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [imageError, setImageError] = useState("");
+  const [bioName, setBioName] = useState("");
+  const [bioInterests, setBioInterests] = useState("");
+  const [bioTone, setBioTone] = useState<(typeof bioTones)[number]>("Cool");
+  const [bioOutput, setBioOutput] = useState("");
+  const [bioError, setBioError] = useState("");
   const [loadingChat, setLoadingChat] = useState(false);
   const [loadingCaption, setLoadingCaption] = useState(false);
   const [loadingHashtags, setLoadingHashtags] = useState(false);
   const [loadingImage, setLoadingImage] = useState(false);
+  const [loadingBio, setLoadingBio] = useState(false);
 
   const runAi = async (mode: "chat" | "caption" | "hashtags", input: string) => {
     const response = await apiClient<AiResponse>("/ai/chat", {
@@ -51,6 +63,29 @@ const AiStudio: React.FC = () => {
       setImageError(error instanceof Error ? error.message : "Image generation failed");
     } finally {
       setLoadingImage(false);
+    }
+  };
+
+  const generateBio = async () => {
+    if (!bioInterests.trim()) return;
+
+    setLoadingBio(true);
+    setBioError("");
+    try {
+      const response = await apiClient<BioResponse>("/ai/generate-bio", {
+        method: "POST",
+        body: {
+          name: bioName,
+          interests: bioInterests,
+          tone: bioTone,
+        },
+      });
+      setBioOutput(response.bio);
+    } catch (error) {
+      console.error(error);
+      setBioError(error instanceof Error ? error.message : "Bio generation failed");
+    } finally {
+      setLoadingBio(false);
     }
   };
 
@@ -214,6 +249,88 @@ const AiStudio: React.FC = () => {
               Your generated image will appear here.
             </div>
           )}
+        </div>
+      </section>
+
+      <section className="glass-card rounded-2xl p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <Sparkles className="h-5 w-5 text-primary" />
+          <h2 className="font-display text-2xl font-bold">AI Bio Generator</h2>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="block">
+            <span className="mb-2 block text-sm font-semibold">Name</span>
+            <input
+              value={bioName}
+              onChange={(event) => setBioName(event.target.value)}
+              placeholder="Kartik"
+              className="w-full rounded-xl border border-border bg-muted px-4 py-3 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-2 block text-sm font-semibold">Tone</span>
+            <select
+              value={bioTone}
+              onChange={(event) => setBioTone(event.target.value as (typeof bioTones)[number])}
+              className="w-full rounded-xl border border-border bg-muted px-4 py-3 text-sm outline-none focus:ring-1 focus:ring-primary"
+            >
+              {bioTones.map((tone) => (
+                <option key={tone} value={tone}>
+                  {tone}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <label className="mt-4 block">
+          <span className="mb-2 block text-sm font-semibold">Interests</span>
+          <textarea
+            value={bioInterests}
+            onChange={(event) => setBioInterests(event.target.value)}
+            placeholder="coding, gym, business"
+            rows={4}
+            className="w-full resize-none rounded-xl border border-border bg-muted p-4 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
+          />
+        </label>
+
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button
+            onClick={generateBio}
+            disabled={loadingBio || !bioInterests.trim()}
+            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+          >
+            {loadingBio ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            Generate bio
+          </button>
+
+          {bioOutput && (
+            <button
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(bioOutput);
+                } catch (error) {
+                  console.error(error);
+                }
+              }}
+              className="flex items-center gap-2 rounded-xl bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground"
+            >
+              <Copy className="h-4 w-4" />
+              Copy bio
+            </button>
+          )}
+        </div>
+
+        {bioError && (
+          <div className="mt-4 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
+            {bioError}
+          </div>
+        )}
+
+        <div className="mt-4 min-h-28 rounded-xl bg-secondary/60 p-4 text-sm whitespace-pre-wrap">
+          {bioOutput || "Your bio will show up here."}
         </div>
       </section>
     </div>
