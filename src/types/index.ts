@@ -102,3 +102,19 @@ export interface AuthResponse {
   token: string;
   user: User;
 }
+
+export interface Story {
+  _id: string;
+  userId: string;
+  mediaUrl: string;
+  mediaType: 'image' | 'video';
+  createdAt: string;
+  expiresAt: string;
+  hasViewed?: boolean;
+}
+
+export interface StoryGroup {
+  user: User;
+  stories: Story[];
+  hasUnseen: boolean;
+}

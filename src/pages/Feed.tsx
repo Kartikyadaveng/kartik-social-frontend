@@ -1,14 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiClient } from "@/api/client";
-import type { PaginatedPosts, Post } from "@/types";
+import type { PaginatedPosts, Post, StoryGroup } from "@/types";
+import { useAuth } from "@/contexts/AuthContext";
 import PostCard from "@/components/PostCard";
-import StoryBar from "@/components/StoryBar";
+import StoriesBar from "@/components/StoriesBar";
+import StoryViewer from "@/components/StoryViewer";
+import AddStory from "@/components/AddStory";
 import { Loader2 } from "lucide-react";
 
 const PAGE_SIZE = 2;
 
 const Feed: React.FC = () => {
+  const { user } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
+  const [storyGroups, setStoryGroups] = useState<StoryGroup[]>([]);
+  const [storiesLoading, setStoriesLoading] = useState(true);
+  const [isAddStoryOpen, setIsAddStoryOpen] = useState(false);
+  const [viewerGroupIndex, setViewerGroupIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [nextOffset, setNextOffset] = useState(0);
@@ -38,6 +46,17 @@ const Feed: React.FC = () => {
     setHasMore(response.hasMore);
   }, [mergePosts]);
 
+  const fetchStories = useCallback(async () => {
+    try {
+      const stories = await apiClient<StoryGroup[]>("/stories");
+      setStoryGroups(stories);
+    } catch {
+      setStoryGroups([]);
+    } finally {
+      setStoriesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadPage(0, true)
       .catch(() => {
@@ -46,6 +65,10 @@ const Feed: React.FC = () => {
       })
       .finally(() => setLoading(false));
   }, [loadPage]);
+
+  useEffect(() => {
+    fetchStories().catch(() => undefined);
+  }, [fetchStories]);
 
   useEffect(() => {
     if (!loadMoreRef.current || !hasMore || loading || loadingMore) return;
@@ -81,13 +104,41 @@ const Feed: React.FC = () => {
     <div className="py-4">
       <div className="mb-6 rounded-[2rem] border border-border/70 bg-[linear-gradient(135deg,rgba(255,163,71,0.16),rgba(255,62,116,0.12))] p-6">
         <p className="text-xs uppercase tracking-[0.26em] text-primary/80">Home</p>
-        <h1 className="mt-2 font-display text-3xl font-bold">Stay close to what’s new.</h1>
+        <h1 className="mt-2 font-display text-3xl font-bold">Stay close to what&apos;s new.</h1>
         <p className="mt-2 max-w-xl text-sm text-muted-foreground">
           Fresh posts, updated as they happen.
         </p>
       </div>
 
-      <StoryBar />
+      <StoriesBar
+        user={user}
+        storyGroups={storyGroups}
+        loading={storiesLoading}
+        onAddStory={() => setIsAddStoryOpen(true)}
+        onViewStories={(groupIndex) => setViewerGroupIndex(groupIndex)}
+      />
+
+      <AddStory
+        isOpen={isAddStoryOpen}
+        onClose={() => setIsAddStoryOpen(false)}
+        onSuccess={() => {
+          setStoriesLoading(true);
+          fetchStories().catch(() => undefined);
+        }}
+      />
+
+      {viewerGroupIndex !== null && storyGroups.length > 0 && (
+        <StoryViewer
+          groups={storyGroups}
+          initialGroupIndex={viewerGroupIndex}
+          onClose={() => setViewerGroupIndex(null)}
+          onUpdate={() => {
+            setViewerGroupIndex(null);
+            setStoriesLoading(true);
+            fetchStories().catch(() => undefined);
+          }}
+        />
+      )}
 
       {loading ? (
         <div className="flex justify-center py-20">
@@ -97,7 +148,7 @@ const Feed: React.FC = () => {
         <div className="flex flex-col items-center py-20 text-center">
           <p className="mb-2 font-display text-2xl font-bold gradient-text">Nothing here yet</p>
           <p className="max-w-sm text-sm text-muted-foreground">
-            When new posts land, this is where they’ll show up first.
+            When new posts land, this is where they&apos;ll show up first.
           </p>
         </div>
       ) : (
@@ -112,7 +163,7 @@ const Feed: React.FC = () => {
               </div>
             )}
             {!hasMore && posts.length > 0 && (
-              <p className="text-center text-sm text-muted-foreground">You’re all caught up.</p>
+              <p className="text-center text-sm text-muted-foreground">You&apos;re all caught up.</p>
             )}
           </div>
         </>
