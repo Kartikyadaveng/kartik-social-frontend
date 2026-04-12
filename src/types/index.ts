@@ -118,3 +118,15 @@ export interface StoryGroup {
   stories: Story[];
   hasUnseen: boolean;
 }
+
+export interface Notification {
+  id: string;
+  userId: string;
+  senderId: string;
+  sender: User | null;
+  type: "like" | "comment" | "follow";
+  postId?: string | null;
+  reelId?: string | null;
+  createdAt: string;
+  isRead: boolean;
+}

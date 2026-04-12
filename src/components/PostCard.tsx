@@ -18,12 +18,13 @@ interface PostCardProps {
   post: Post;
   onUpdate?: (post: Post) => void;
   onDelete?: (postId: string) => void;
+  initialShowComments?: boolean;
 }
 
-const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete }) => {
+const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete, initialShowComments = false }) => {
   const { user } = useAuth();
   const [comment, setComment] = useState("");
-  const [showComments, setShowComments] = useState(false);
+  const [showComments, setShowComments] = useState(initialShowComments);
   const [deleting, setDeleting] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [reactionPending, setReactionPending] = useState(false);

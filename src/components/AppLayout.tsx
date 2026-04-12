@@ -2,6 +2,7 @@ import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { resolveAssetUrl } from "@/api/client";
+import NotificationIcon from "@/components/NotificationIcon";
 import {
   Home,
   Search,
@@ -89,6 +90,9 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
       <main className="relative ml-20 flex-1 lg:ml-64">
         <div className="mx-auto max-w-6xl px-4 py-6">
+          <div className="mb-6 flex items-center justify-end">
+            <NotificationIcon />
+          </div>
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0">{children}</div>
             <aside className="hidden xl:block">

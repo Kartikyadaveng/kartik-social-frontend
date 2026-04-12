@@ -9,6 +9,8 @@ import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
 import Profile from "@/pages/Profile";
 import ProfileView from "@/pages/ProfileView";
+import PostDetail from "@/pages/PostDetail";
+import Notifications from "@/pages/Notifications";
 import Messages from "@/pages/Messages";
 import Explore from "@/pages/Explore";
 import Reels from "@/pages/Reels";
@@ -48,6 +50,8 @@ const App = () => (
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/" element={<ProtectedRoute><Feed /></ProtectedRoute>} />
+              <Route path="/post/:id" element={<ProtectedRoute><PostDetail /></ProtectedRoute>} />
+              <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
               <Route path="/profile/me" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
               <Route path="/profile/:id" element={<ProtectedRoute><ProfileView /></ProtectedRoute>} />
               <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
