@@ -20,6 +20,7 @@ import CreateReel from "@/pages/CreateReel";
 import AiStudio from "@/pages/AiStudio";
 import Admin from "@/pages/Admin";
 import AdminMusicUpload from "@/pages/AdminMusicUpload";
+import Settings from "@/pages/Settings";
 import NotFound from "@/pages/NotFound";
 import { Toaster } from "@/components/ui/toaster";
 import { Loader2 } from "lucide-react";
@@ -61,6 +62,7 @@ const App = () => (
               <Route path="/create" element={<ProtectedRoute><CreatePost /></ProtectedRoute>} />
               <Route path="/create-reel" element={<ProtectedRoute><CreateReel /></ProtectedRoute>} />
               <Route path="/ai" element={<ProtectedRoute><AiStudio /></ProtectedRoute>} />
+              <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
               <Route path="/admin/music" element={<ProtectedRoute><AdminMusicUpload /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />

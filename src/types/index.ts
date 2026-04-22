@@ -19,6 +19,10 @@ export interface User {
   bio?: string;
   followers: string[];
   following: string[];
+  isPrivate?: boolean;
+  isBlockedByMe?: boolean;
+  isRestrictedByMe?: boolean;
+  hasRestrictedMe?: boolean;
   isOnline?: boolean;
   lastSeen?: string;
   createdAt: string;
@@ -75,6 +79,7 @@ export interface Message {
   sharedReel?: SharedContentPreview | null;
   createdAt: string;
   read: boolean;
+  isRequest?: boolean;
 }
 
 export interface Conversation {

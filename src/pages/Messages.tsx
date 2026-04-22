@@ -120,6 +120,7 @@ const Messages: React.FC = () => {
   const [searchResults, setSearchResults] = useState<User[]>([]);
   const [typingUserId, setTypingUserId] = useState<string | null>(null);
   const [previewContent, setPreviewContent] = useState<SharedContentPreview | null>(null);
+  const [sendDisabledReason, setSendDisabledReason] = useState("");
   const typingTimeoutRef = useRef<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -146,10 +147,17 @@ const Messages: React.FC = () => {
   }, []);
 
   const loadThread = useCallback((userId: string) => {
+    setSendDisabledReason("");
     apiClient<User>(`/users/${userId}`).then(setChatUser).catch(() => setChatUser(null));
     apiClient<Message[]>(`/messages/${userId}`)
       .then(setMessages)
-      .catch(() => setMessages([]));
+      .catch((issue) => {
+        setMessages([]);
+        const message = issue instanceof Error ? issue.message : "Messaging unavailable";
+        if (message.toLowerCase().includes("unavailable")) {
+          setSendDisabledReason("Messaging unavailable");
+        }
+      });
   }, []);
 
   useEffect(() => {
@@ -264,7 +272,7 @@ const Messages: React.FC = () => {
   };
 
   const sendMessage = async () => {
-    if (!text.trim() || !activeChat || !socket || !me?._id) {
+    if (!text.trim() || !activeChat || !socket || !me?._id || sendDisabledReason) {
       return;
     }
 
@@ -297,6 +305,14 @@ const Messages: React.FC = () => {
   const emptyConversations = useMemo(
     () => conversations.length === 0 && !loading,
     [conversations.length, loading]
+  );
+  const threadHasIncomingRequest = useMemo(
+    () => Boolean(chatUser && messages.some((message) => message.isRequest && message.sender._id === chatUser._id)),
+    [chatUser, messages]
+  );
+  const threadHasOutgoingRequest = useMemo(
+    () => Boolean(chatUser && me && messages.some((message) => message.isRequest && message.sender._id === me._id && message.receiver._id === chatUser._id)),
+    [chatUser, me, messages]
   );
 
   return (
@@ -370,6 +386,9 @@ const Messages: React.FC = () => {
                   <p className="truncate text-xs text-muted-foreground">
                     {getMessageSummary(conversation.lastMessage)}
                   </p>
+                  {conversation.lastMessage?.isRequest && conversation.lastMessage.sender._id === conversation.participant._id && (
+                    <p className="mt-1 text-[11px] font-semibold text-amber-500">Request</p>
+                  )}
                   <p className="mt-1 text-[11px] text-muted-foreground">
                     {conversation.participant._id === AI_BOT_ID || isUserOnline(conversation.participant._id)
                       ? "Active now"
@@ -415,6 +434,16 @@ const Messages: React.FC = () => {
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
+              {threadHasIncomingRequest && (
+                <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700">
+                  This conversation is in requests.
+                </div>
+              )}
+              {threadHasOutgoingRequest && !threadHasIncomingRequest && (
+                <div className="rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm text-primary">
+                  Your messages are going to requests.
+                </div>
+              )}
               {messages.map((message) => {
                 const isMine = message.sender._id === me?._id;
                 const sharedContent = message.sharedReel || message.sharedPost || null;
@@ -464,12 +493,13 @@ const Messages: React.FC = () => {
                 value={text}
                 onChange={(event) => handleTextChange(event.target.value)}
                 onKeyDown={(event) => event.key === "Enter" && sendMessage()}
-                placeholder={isAiChat ? "Ask AI anything" : "Write a message"}
+                placeholder={sendDisabledReason || (isAiChat ? "Ask AI anything" : "Write a message")}
+                disabled={Boolean(sendDisabledReason)}
                 className="flex-1 rounded-full bg-muted px-4 py-2 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
               />
               <button
                 onClick={sendMessage}
-                disabled={!text.trim()}
+                disabled={!text.trim() || Boolean(sendDisabledReason)}
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50"
               >
                 <Send className="h-5 w-5" />
@@ -478,7 +508,7 @@ const Messages: React.FC = () => {
           </>
         ) : (
           <div className="flex flex-1 items-center justify-center">
-            <p className="text-sm text-muted-foreground">Pick a chat to get started.</p>
+            <p className="text-sm text-muted-foreground">{activeChat ? (sendDisabledReason || "Conversation unavailable.") : "Pick a chat to get started."}</p>
           </div>
         )}
       </div>

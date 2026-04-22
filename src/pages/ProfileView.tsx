@@ -4,7 +4,7 @@ import { apiClient, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Post, ProfileSummary, User } from "@/types";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { Clapperboard, Grid3X3, Loader2, MessageCircle, Users, X } from "lucide-react";
+import { Clapperboard, Grid3X3, Loader2, LockKeyhole, MessageCircle, Users, X } from "lucide-react";
 
 type PublicTab = "posts" | "reels";
 type FollowSheet = "followers" | "following" | null;
@@ -44,30 +44,50 @@ const ProfileView: React.FC = () => {
   const [following, setFollowing] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [isPrivateView, setIsPrivateView] = useState(false);
   const [activeTab, setActiveTab] = useState<PublicTab>("posts");
   const [followSheet, setFollowSheet] = useState<FollowSheet>(null);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [followPending, setFollowPending] = useState(false);
+  const [privacyActionPending, setPrivacyActionPending] = useState(false);
 
   const loadProfile = useCallback(async () => {
-    const [summary, profilePosts, profileReels, profileFollowers, profileFollowing] = await Promise.all([
-      apiClient<ProfileSummary>(`/users/${id}`),
-      apiClient<Post[]>(`/users/${id}/posts`),
-      apiClient<Post[]>(`/users/${id}/reels`),
-      apiClient<User[]>(`/users/${id}/followers`),
-      apiClient<User[]>(`/users/${id}/following`),
-    ]);
-
+    setMessage("");
+    setIsPrivateView(false);
+    const summary = await apiClient<ProfileSummary>(`/users/${id}`);
     setProfile(summary);
-    setPosts(profilePosts.filter((post) => !isVideoPost(post)));
-    setReels(profileReels);
-    setFollowers(profileFollowers);
-    setFollowing(profileFollowing);
+
+    try {
+      const [profilePosts, profileReels, profileFollowers, profileFollowing] = await Promise.all([
+        apiClient<Post[]>(`/users/${id}/posts`),
+        apiClient<Post[]>(`/users/${id}/reels`),
+        apiClient<User[]>(`/users/${id}/followers`),
+        apiClient<User[]>(`/users/${id}/following`),
+      ]);
+      setPosts(profilePosts.filter((post) => !isVideoPost(post)));
+      setReels(profileReels);
+      setFollowers(profileFollowers);
+      setFollowing(profileFollowing);
+    } catch (issue) {
+      const message = issue instanceof Error ? issue.message : "Couldn't load this profile";
+      if (message.toLowerCase().includes("private")) {
+        setMessage("This account is private");
+        setIsPrivateView(true);
+        setPosts([]);
+        setReels([]);
+        setFollowers([]);
+        setFollowing([]);
+        return;
+      }
+      throw issue;
+    }
   }, [id]);
 
   useEffect(() => {
     setLoading(true);
     setError("");
+    setMessage("");
     loadProfile()
       .catch((issue) => {
         console.error(issue);
@@ -94,6 +114,47 @@ const ProfileView: React.FC = () => {
       setError(issue instanceof Error ? issue.message : "Couldn't update follow");
     } finally {
       setFollowPending(false);
+    }
+  };
+
+  const handleBlockUser = async () => {
+    if (!profile || privacyActionPending) return;
+    setPrivacyActionPending(true);
+    try {
+      await apiClient(`/users/block/${profile._id}`, { method: "POST" });
+      setProfile(null);
+      setPosts([]);
+      setReels([]);
+      setError("Profile unavailable");
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : "Couldn't block user");
+    } finally {
+      setPrivacyActionPending(false);
+    }
+  };
+
+  const handleRestrictUser = async () => {
+    if (!profile || privacyActionPending) return;
+    setPrivacyActionPending(true);
+    try {
+      const nextRestricted = !profile.isRestrictedByMe;
+      await apiClient(`/users/restrict/${profile._id}`, {
+        method: nextRestricted ? "POST" : "DELETE",
+      });
+      setProfile((current) => (
+        current
+          ? {
+            ...current,
+            isRestrictedByMe: nextRestricted,
+          }
+          : current
+      ));
+      setError("");
+      setMessage(nextRestricted ? "User restricted" : "User unrestricted");
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : "Couldn't restrict user");
+    } finally {
+      setPrivacyActionPending(false);
     }
   };
 
@@ -149,6 +210,22 @@ const ProfileView: React.FC = () => {
                       >
                         Message
                       </button>
+                      <button
+                        type="button"
+                        onClick={handleRestrictUser}
+                        disabled={privacyActionPending}
+                        className="rounded-full border border-border bg-background/80 px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+                      >
+                        {profile.isRestrictedByMe ? "Unrestrict User" : "Restrict User"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleBlockUser}
+                        disabled={privacyActionPending}
+                        className="rounded-full bg-destructive px-5 py-2.5 text-sm font-semibold text-destructive-foreground disabled:opacity-50"
+                      >
+                        Block User
+                      </button>
                     </div>
                   )}
                 </div>
@@ -172,56 +249,74 @@ const ProfileView: React.FC = () => {
           </div>
         </section>
 
-        {error && (
-          <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {error}
+        {(error || message) && (
+          <div
+            className={`rounded-2xl border px-4 py-3 text-sm ${
+              error
+                ? "border-destructive/30 bg-destructive/10 text-destructive"
+                : "border-primary/30 bg-primary/10 text-primary"
+            }`}
+          >
+            {error || message}
           </div>
         )}
 
-        <section className="rounded-[2rem] border border-border/70 bg-card/75 p-3 shadow-[0_20px_80px_rgba(0,0,0,0.1)] backdrop-blur md:p-4">
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { key: "posts" as const, label: "Posts", icon: Grid3X3, count: posts.length },
-              { key: "reels" as const, label: "Reels", icon: Clapperboard, count: reels.length },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`rounded-[1.2rem] px-4 py-3 text-left transition ${active ? "bg-primary text-primary-foreground shadow-lg" : "bg-background/70 text-muted-foreground hover:bg-secondary"}`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-4 w-4" />
-                    <span className="text-sm font-semibold">{tab.label}</span>
-                  </div>
-                  <p className={`mt-2 text-xs ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{tab.count} items</p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {displayedItems.length === 0 ? (
-          <div className="rounded-[2rem] border border-dashed border-border/70 bg-card/40 px-6 py-16 text-center">
-            <p className="font-display text-2xl font-bold text-foreground">{activeTab === "posts" ? "No posts yet" : "No reels yet"}</p>
-            <p className="mt-3 text-sm text-muted-foreground">Nothing has been shared here yet.</p>
-          </div>
+        {isPrivateView ? (
+          <section className="rounded-[2rem] border border-border/70 bg-card/75 px-6 py-16 text-center shadow-[0_20px_80px_rgba(0,0,0,0.1)] backdrop-blur">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <LockKeyhole className="h-7 w-7" />
+            </div>
+            <p className="mt-5 font-display text-2xl font-bold text-foreground">This account is private</p>
+            <p className="mt-3 text-sm text-muted-foreground">Follow this account to see posts and reels.</p>
+          </section>
         ) : (
-          <div className="grid grid-cols-3 gap-2 md:gap-3">
-            {displayedItems.map((post) => (
-              <button key={post._id} type="button" onClick={() => setSelectedPost(post)} className="group relative aspect-square overflow-hidden rounded-[1.4rem] bg-muted text-left">
-                <MediaThumb post={post} />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-                <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-4 px-3 py-3 text-sm font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
-                  <span>{post.reactionTotal} reactions</span>
-                  <span>{post.comments.length} comments</span>
-                </div>
-              </button>
-            ))}
-          </div>
+          <>
+            <section className="rounded-[2rem] border border-border/70 bg-card/75 p-3 shadow-[0_20px_80px_rgba(0,0,0,0.1)] backdrop-blur md:p-4">
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { key: "posts" as const, label: "Posts", icon: Grid3X3, count: posts.length },
+                  { key: "reels" as const, label: "Reels", icon: Clapperboard, count: reels.length },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const active = activeTab === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setActiveTab(tab.key)}
+                      className={`rounded-[1.2rem] px-4 py-3 text-left transition ${active ? "bg-primary text-primary-foreground shadow-lg" : "bg-background/70 text-muted-foreground hover:bg-secondary"}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Icon className="h-4 w-4" />
+                        <span className="text-sm font-semibold">{tab.label}</span>
+                      </div>
+                      <p className={`mt-2 text-xs ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{tab.count} items</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {displayedItems.length === 0 ? (
+              <div className="rounded-[2rem] border border-dashed border-border/70 bg-card/40 px-6 py-16 text-center">
+                <p className="font-display text-2xl font-bold text-foreground">{activeTab === "posts" ? "No posts yet" : "No reels yet"}</p>
+                <p className="mt-3 text-sm text-muted-foreground">Nothing has been shared here yet.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-2 md:gap-3">
+                {displayedItems.map((post) => (
+                  <button key={post._id} type="button" onClick={() => setSelectedPost(post)} className="group relative aspect-square overflow-hidden rounded-[1.4rem] bg-muted text-left">
+                    <MediaThumb post={post} />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-4 px-3 py-3 text-sm font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
+                      <span>{post.reactionTotal} reactions</span>
+                      <span>{post.comments.length} comments</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
 

@@ -15,6 +15,7 @@ import {
   Clapperboard,
   Sparkles,
   ShieldAlert,
+  LockKeyhole,
 } from "lucide-react";
 
 const navItems = [
@@ -23,6 +24,7 @@ const navItems = [
   { to: "/reels", icon: Clapperboard, label: "Reels" },
   { to: "/create", icon: PlusSquare, label: "Share" },
   { to: "/ai", icon: Sparkles, label: "AI Studio" },
+  { to: "/settings", icon: LockKeyhole, label: "Settings" },
   { to: "/admin", icon: ShieldAlert, label: "Admin" },
   { to: "/messages", icon: MessageCircle, label: "Messages" },
   { to: "/online", icon: Globe, label: "Active" },
