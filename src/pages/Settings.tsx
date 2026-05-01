@@ -18,14 +18,10 @@ const Settings: React.FC = () => {
   useEffect(() => {
     let active = true;
 
-    Promise.all([
-      apiClient<ProfileSummary>("/users/me"),
-      apiClient<User[]>("/users/blocked"),
-    ])
-      .then(([profile, blocked]) => {
+    apiClient<ProfileSummary>("/users/me")
+      .then((profile) => {
         if (!active) return;
         setIsPrivate(Boolean(profile.isPrivate));
-        setBlockedUsers(ensureArray<User>(blocked));
       })
       .catch((issue) => {
         if (!active) return;
@@ -33,6 +29,17 @@ const Settings: React.FC = () => {
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+
+    apiClient<User[]>("/users/blocked")
+      .then((blocked) => {
+        if (!active) return;
+        setBlockedUsers(ensureArray<User>(blocked));
+      })
+      .catch((issue) => {
+        if (!active) return;
+        const nextError = issue instanceof Error ? issue.message : "Couldn't load blocked users";
+        setError((current) => current || nextError);
       });
 
     return () => {
