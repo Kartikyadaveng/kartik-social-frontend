@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiClient } from "@/api/client";
+import { apiClient, ensureArray } from "@/api/client";
 import type { Notification } from "@/types";
 import { Bell } from "lucide-react";
 
@@ -14,7 +14,7 @@ const NotificationIcon: React.FC = () => {
       try {
         const data = await apiClient<Notification[]>("/notifications");
         if (active) {
-          setNotifications(data);
+          setNotifications(ensureArray<Notification>(data));
         }
       } catch {
         if (active) {

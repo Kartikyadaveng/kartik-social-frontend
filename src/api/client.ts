@@ -6,8 +6,6 @@ const configuredApiUrl =
 export const API = configuredApiUrl.replace(/\/+$/, "");
 export const API_BASE = `${API}/api`;
 
-console.log("API BASE URL:", import.meta.env.VITE_API_URL);
-
 const API_ORIGIN = API;
 
 export function resolveAssetUrl(url?: string): string {
@@ -22,6 +20,27 @@ interface RequestOptions {
   method?: string;
   body?: unknown;
   headers?: Record<string, string>;
+}
+
+interface ApiEnvelope<T> {
+  success?: boolean;
+  data?: T;
+  message?: string;
+  error?: string;
+  details?: string | null;
+}
+
+export function ensureArray<T = unknown>(data: unknown): T[] {
+  if (Array.isArray(data)) {
+    return data as T[];
+  }
+
+  if (data && typeof data === "object" && "data" in (data as Record<string, unknown>)) {
+    const nested = (data as { data?: unknown }).data;
+    return Array.isArray(nested) ? (nested as T[]) : [];
+  }
+
+  return [];
 }
 
 export async function apiClient<T = unknown>(
@@ -55,7 +74,10 @@ export async function apiClient<T = unknown>(
     throw new Error(error.error || error.message || `HTTP ${res.status}`);
   }
 
-  return res.json();
+  const payload = await res.json();
+  return payload && typeof payload === "object" && "success" in payload && "data" in payload
+    ? (payload as ApiEnvelope<T>).data as T
+    : payload;
 }
 
 export async function apiUpload<T = unknown>(
@@ -78,5 +100,8 @@ export async function apiUpload<T = unknown>(
     throw new Error(message || `HTTP ${res.status}`);
   }
 
-  return res.json();
+  const payload = await res.json();
+  return payload && typeof payload === "object" && "success" in payload && "data" in payload
+    ? (payload as ApiEnvelope<T>).data as T
+    : payload;
 }

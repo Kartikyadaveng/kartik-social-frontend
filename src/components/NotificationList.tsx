@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { apiClient, resolveAssetUrl } from "@/api/client";
+import { apiClient, ensureArray, resolveAssetUrl } from "@/api/client";
 import type { Notification } from "@/types";
 import { Heart, Loader2, MessageCircle, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -21,7 +21,7 @@ const NotificationList: React.FC = () => {
 
   const loadNotifications = useCallback(async () => {
     const data = await apiClient<Notification[]>("/notifications");
-    setNotifications(data);
+    setNotifications(ensureArray<Notification>(data));
   }, []);
 
   useEffect(() => {
