@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { apiClient, resolveAssetUrl } from "@/api/client";
+import { apiClient, ensureArray, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Post, ProfileSummary, User } from "@/types";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -53,10 +53,20 @@ const ProfileView: React.FC = () => {
   const [privacyActionPending, setPrivacyActionPending] = useState(false);
 
   const loadProfile = useCallback(async () => {
+    setError("");
     setMessage("");
     setIsPrivateView(false);
     const summary = await apiClient<ProfileSummary>(`/users/${id}`);
     setProfile(summary);
+
+    if (summary.isBlockedByMe) {
+      setMessage("You blocked this user. Unblock them to view their profile again.");
+      setPosts([]);
+      setReels([]);
+      setFollowers([]);
+      setFollowing([]);
+      return;
+    }
 
     try {
       const [profilePosts, profileReels, profileFollowers, profileFollowing] = await Promise.all([
@@ -65,10 +75,10 @@ const ProfileView: React.FC = () => {
         apiClient<User[]>(`/users/${id}/followers`),
         apiClient<User[]>(`/users/${id}/following`),
       ]);
-      setPosts(profilePosts.filter((post) => !isVideoPost(post)));
-      setReels(profileReels);
-      setFollowers(profileFollowers);
-      setFollowing(profileFollowing);
+      setPosts(ensureArray<Post>(profilePosts).filter((post) => !isVideoPost(post)));
+      setReels(ensureArray<Post>(profileReels));
+      setFollowers(ensureArray<User>(profileFollowers));
+      setFollowing(ensureArray<User>(profileFollowing));
     } catch (issue) {
       const message = issue instanceof Error ? issue.message : "Couldn't load this profile";
       if (message.toLowerCase().includes("private")) {
@@ -122,12 +132,37 @@ const ProfileView: React.FC = () => {
     setPrivacyActionPending(true);
     try {
       await apiClient(`/users/block/${profile._id}`, { method: "POST" });
-      setProfile(null);
+      setProfile((current) => (
+        current
+          ? {
+            ...current,
+            isBlockedByMe: true,
+          }
+          : current
+      ));
       setPosts([]);
       setReels([]);
-      setError("Profile unavailable");
+      setFollowers([]);
+      setFollowing([]);
+      setError("");
+      setMessage("You blocked this user. Unblock them to view their profile again.");
     } catch (issue) {
       setError(issue instanceof Error ? issue.message : "Couldn't block user");
+    } finally {
+      setPrivacyActionPending(false);
+    }
+  };
+
+  const handleUnblockUser = async () => {
+    if (!profile || privacyActionPending) return;
+    setPrivacyActionPending(true);
+    try {
+      await apiClient(`/users/block/${profile._id}`, { method: "DELETE" });
+      setError("");
+      setMessage("User unblocked");
+      await loadProfile();
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : "Couldn't unblock user");
     } finally {
       setPrivacyActionPending(false);
     }
@@ -213,18 +248,22 @@ const ProfileView: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleRestrictUser}
-                        disabled={privacyActionPending}
+                        disabled={privacyActionPending || profile.isBlockedByMe}
                         className="rounded-full border border-border bg-background/80 px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
                       >
                         {profile.isRestrictedByMe ? "Unrestrict User" : "Restrict User"}
                       </button>
                       <button
                         type="button"
-                        onClick={handleBlockUser}
+                        onClick={profile.isBlockedByMe ? handleUnblockUser : handleBlockUser}
                         disabled={privacyActionPending}
-                        className="rounded-full bg-destructive px-5 py-2.5 text-sm font-semibold text-destructive-foreground disabled:opacity-50"
+                        className={`rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50 ${
+                          profile.isBlockedByMe
+                            ? "border border-border bg-background/80 text-foreground"
+                            : "bg-destructive text-destructive-foreground"
+                        }`}
                       >
-                        Block User
+                        {profile.isBlockedByMe ? "Unblock User" : "Block User"}
                       </button>
                     </div>
                   )}
