@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { apiClient, resolveAssetUrl } from "@/api/client";
+import { apiClient, ensureArray, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePresence } from "@/contexts/PresenceContext";
 import type { Conversation, Message, SharedContentPreview, User } from "@/types";
@@ -142,7 +142,7 @@ const Messages: React.FC = () => {
 
   const loadConversations = useCallback(() => {
     return apiClient<Conversation[]>("/messages/conversations")
-      .then(setConversations)
+      .then((data) => setConversations(ensureArray<Conversation>(data)))
       .catch(() => setConversations([]));
   }, []);
 
@@ -150,7 +150,7 @@ const Messages: React.FC = () => {
     setSendDisabledReason("");
     apiClient<User>(`/users/${userId}`).then(setChatUser).catch(() => setChatUser(null));
     apiClient<Message[]>(`/messages/${userId}`)
-      .then(setMessages)
+      .then((data) => setMessages(ensureArray<Message>(data)))
       .catch((issue) => {
         setMessages([]);
         const message = issue instanceof Error ? issue.message : "Messaging unavailable";
@@ -265,7 +265,7 @@ const Messages: React.FC = () => {
 
     try {
       const users = await apiClient<User[]>(`/users/search?q=${encodeURIComponent(query)}`);
-      setSearchResults(users);
+      setSearchResults(ensureArray<User>(users));
     } catch {
       setSearchResults([]);
     }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { apiClient, resolveAssetUrl } from "@/api/client";
+import { apiClient, ensureArray, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Comment, Post, ProfileSummary, User } from "@/types";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -139,11 +139,11 @@ const Profile: React.FC = () => {
     ]);
 
     setProfile(summary);
-    setPosts(myPosts);
-    setLikedPosts(myLikes);
-    setComments(myComments);
-    setFollowers(myFollowers);
-    setFollowing(myFollowing);
+    setPosts(ensureArray<Post>(myPosts));
+    setLikedPosts(ensureArray<Post>(myLikes));
+    setComments(ensureArray<Comment>(myComments));
+    setFollowers(ensureArray<User>(myFollowers));
+    setFollowing(ensureArray<User>(myFollowing));
     setProfileForm({
       username: summary.username,
       displayName: summary.displayName,
@@ -159,7 +159,7 @@ const Profile: React.FC = () => {
     ]);
 
     setProfile(publicUser);
-    setPosts(publicPosts);
+    setPosts(ensureArray<Post>(publicPosts));
     setLikedPosts([]);
     setComments([]);
     setFollowers([]);

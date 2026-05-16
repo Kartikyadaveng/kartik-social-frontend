@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { apiClient } from "@/api/client";
+import { apiClient, ensureArray } from "@/api/client";
 import type { Sound } from "@/types";
 import { Loader2, Music2, Pause, Play, X } from "lucide-react";
 
@@ -41,7 +41,7 @@ const SoundLibraryModal: React.FC<SoundLibraryModalProps> = ({
     setLoading(true);
     setError("");
     apiClient<Sound[]>("/sounds")
-      .then(setSounds)
+      .then((data) => setSounds(ensureArray<Sound>(data)))
       .catch((issue) => {
         setSounds([]);
         setError(issue instanceof Error ? issue.message : "Couldn't load sounds");
@@ -108,7 +108,7 @@ const SoundLibraryModal: React.FC<SoundLibraryModalProps> = ({
             </div>
           ) : sounds.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border px-4 py-12 text-center text-sm text-muted-foreground">
-              No sounds yet. Add some from admin first.
+              No data available
             </div>
           ) : (
             sounds.map((sound) => {

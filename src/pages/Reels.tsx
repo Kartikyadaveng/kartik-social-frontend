@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiClient, resolveAssetUrl } from "@/api/client";
+import { apiClient, ensureArray, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { PaginatedPosts, Post, ReactionSummary, ReactionType, User } from "@/types";
 import {
@@ -805,7 +805,7 @@ const Reels: React.FC = () => {
 
   const loadPage = useCallback(async (offset: number, replace = false) => {
     const response = await fetchReelsPage(offset, PAGE_SIZE);
-    const validItems = response.items.filter((item) => Boolean(getReelVideoUrl(item)));
+    const validItems = ensureArray<Post>(response?.items).filter((item) => Boolean(getReelVideoUrl(item)));
 
     if (replace) {
       setReels(validItems);
@@ -813,8 +813,8 @@ const Reels: React.FC = () => {
       mergeReels(validItems);
     }
 
-    setNextOffset(response.nextOffset);
-    setHasMore(response.hasMore);
+    setNextOffset(Number(response?.nextOffset || 0));
+    setHasMore(Boolean(response?.hasMore));
     setLoadError(null);
   }, [mergeReels]);
 

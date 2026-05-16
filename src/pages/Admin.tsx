@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { apiClient } from "@/api/client";
+import { apiClient, ensureArray } from "@/api/client";
 import { AlertTriangle, Loader2, Music2, RefreshCcw, ShieldAlert, Trash2, Users } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 
@@ -35,8 +35,9 @@ const Admin: React.FC = () => {
       const response = await apiClient<AdminUserRow[]>("/admin/users", {
         headers: adminHeaders,
       });
-      setUsers(response);
-      setMessage(response.length === 0 ? "No accounts to review." : null);
+      const safeUsers = ensureArray<AdminUserRow>(response);
+      setUsers(safeUsers);
+      setMessage(safeUsers.length === 0 ? "No data available" : null);
     } catch (issue) {
       setError(issue instanceof Error ? issue.message : "Couldn’t load accounts");
       setUsers([]);

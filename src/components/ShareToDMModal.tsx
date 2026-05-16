@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Loader2, Search, Send } from "lucide-react";
-import { apiClient, resolveAssetUrl } from "@/api/client";
+import { apiClient, ensureArray, resolveAssetUrl } from "@/api/client";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -32,7 +32,7 @@ const ShareToDMModal: React.FC<ShareToDMModalProps> = ({ open, onClose, content,
     setLoadingRecent(true);
     apiClient<Conversation[]>("/messages/conversations")
       .then((conversations) => {
-        setRecentUsers(conversations.map((conversation) => conversation.participant));
+        setRecentUsers(ensureArray<Conversation>(conversations).map((conversation) => conversation.participant));
       })
       .catch(() => {
         setRecentUsers([]);
@@ -56,7 +56,7 @@ const ShareToDMModal: React.FC<ShareToDMModalProps> = ({ open, onClose, content,
       setSearching(true);
       try {
         const users = await apiClient<User[]>(`/users/search?q=${encodeURIComponent(trimmedQuery)}`);
-        setSearchResults(users);
+        setSearchResults(ensureArray<User>(users));
       } catch {
         setSearchResults([]);
       } finally {

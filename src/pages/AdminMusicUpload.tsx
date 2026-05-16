@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Loader2, Music2, RefreshCcw, ShieldAlert, Upload, X } from "lucide-react";
-import { apiClient, resolveAssetUrl } from "@/api/client";
+import { apiClient, ensureArray, resolveAssetUrl } from "@/api/client";
 import type { Sound } from "@/types";
 
 const MAX_SOUND_SIZE_BYTES = 25 * 1024 * 1024;
@@ -48,7 +48,7 @@ const AdminMusicUpload: React.FC = () => {
     setLoadingSounds(true);
     try {
       const response = await apiClient<Sound[]>("/sounds");
-      setSounds(response);
+      setSounds(ensureArray<Sound>(response));
     } catch (issue) {
       console.error(issue);
       setError(issue instanceof Error ? issue.message : "Could not load sounds");
@@ -290,7 +290,7 @@ const AdminMusicUpload: React.FC = () => {
               </div>
             ) : sounds.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-                No sounds have been uploaded yet.
+                No data available
               </div>
             ) : (
               sounds.map((sound) => (

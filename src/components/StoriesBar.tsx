@@ -1,5 +1,5 @@
+import { ensureArray, resolveAssetUrl } from "@/api/client";
 import React from "react";
-import { resolveAssetUrl } from "@/api/client";
 import type { StoryGroup, User } from "@/types";
 import { Plus } from "lucide-react";
 
@@ -12,8 +12,9 @@ interface StoriesBarProps {
 }
 
 const StoriesBar: React.FC<StoriesBarProps> = ({ user, storyGroups, loading, onAddStory, onViewStories }) => {
-  const hasOwnStories = storyGroups.some((g) => g.user._id === user?._id);
-  const otherStoryGroups = storyGroups.filter((g) => g.user._id !== user?._id);
+  const safeStoryGroups = ensureArray<StoryGroup>(storyGroups);
+  const hasOwnStories = safeStoryGroups.some((g) => g.user._id === user?._id);
+  const otherStoryGroups = safeStoryGroups.filter((g) => g.user._id !== user?._id);
 
   return (
     <div className="mb-6 flex gap-4 overflow-x-auto scrollbar-hide py-2 px-1">
@@ -55,7 +56,7 @@ const StoriesBar: React.FC<StoriesBarProps> = ({ user, storyGroups, loading, onA
         <button
           key={group.user._id}
           onClick={() => {
-            const groupIndex = storyGroups.findIndex((candidate) => candidate.user._id === group.user._id);
+            const groupIndex = safeStoryGroups.findIndex((candidate) => candidate.user._id === group.user._id);
             if (groupIndex >= 0) {
               onViewStories(groupIndex);
             }

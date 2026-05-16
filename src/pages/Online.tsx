@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { apiClient, resolveAssetUrl } from "@/api/client";
+import { apiClient, ensureArray, resolveAssetUrl } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePresence } from "@/contexts/PresenceContext";
 import type { User } from "@/types";
@@ -15,7 +15,7 @@ const Online: React.FC = () => {
 
   useEffect(() => {
     apiClient<User[]>("/users/online")
-      .then(setUsers)
+      .then((data) => setUsers(ensureArray<User>(data)))
       .catch(() => setUsers([]))
       .finally(() => setLoading(false));
   }, []);
@@ -26,7 +26,7 @@ const Online: React.FC = () => {
     }
 
     apiClient<User[]>("/users/online")
-      .then(setUsers)
+      .then((data) => setUsers(ensureArray<User>(data)))
       .catch(() => undefined);
   }, [loading, onlineUserIds]);
 
@@ -59,7 +59,7 @@ const Online: React.FC = () => {
       </div>
 
       {users.length === 0 ? (
-        <p className="text-center text-muted-foreground py-10">No one’s active right now.</p>
+        <p className="text-center text-muted-foreground py-10">No data available</p>
       ) : (
         <div className="grid gap-4">
           {users.map((u) => {

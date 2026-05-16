@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { apiClient } from "@/api/client";
+import { apiClient, ensureArray } from "@/api/client";
 import type { PaginatedPosts, Post, StoryGroup } from "@/types";
 import { useAuth } from "@/contexts/AuthContext";
 import PostCard from "@/components/PostCard";
@@ -35,21 +35,22 @@ const Feed: React.FC = () => {
 
   const loadPage = useCallback(async (offset: number, replace = false) => {
     const response = await apiClient<PaginatedPosts>(`/posts/feed?offset=${offset}&limit=${PAGE_SIZE}`);
+    const items = ensureArray<Post>(response?.items);
 
     if (replace) {
-      setPosts(response.items);
+      setPosts(items);
     } else {
-      mergePosts(response.items);
+      mergePosts(items);
     }
 
-    setNextOffset(response.nextOffset);
-    setHasMore(response.hasMore);
+    setNextOffset(Number(response?.nextOffset || 0));
+    setHasMore(Boolean(response?.hasMore));
   }, [mergePosts]);
 
   const fetchStories = useCallback(async () => {
     try {
       const stories = await apiClient<StoryGroup[]>("/stories");
-      setStoryGroups(stories);
+      setStoryGroups(ensureArray<StoryGroup>(stories));
     } catch {
       setStoryGroups([]);
     } finally {

@@ -1,3 +1,4 @@
+import { ensureArray } from "@/api/client";
 import React, { useEffect, useRef, useState } from "react";
 import type { Post, ReactionSummary, ReactionType } from "@/types";
 import { useAuth } from "@/contexts/AuthContext";
@@ -39,9 +40,9 @@ const PostCard: React.FC<PostCardProps> = ({ post, onUpdate, onDelete, initialSh
     avatar: "",
   };
 
-  const likes = post?.likes || [];
-  const comments = post?.comments || [];
-  const media = post?.media || [];
+  const likes = ensureArray<string>(post?.likes);
+  const comments = ensureArray(post?.comments);
+  const media = ensureArray(post?.media);
   const primaryMediaUrl = resolveAssetUrl(media[0]?.url);
   const isOwnPost = user?._id === author._id;
 

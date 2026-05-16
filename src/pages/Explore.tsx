@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Loader2 } from "lucide-react";
-import { apiClient, resolveAssetUrl } from "@/api/client";
+import { apiClient, ensureArray, resolveAssetUrl } from "@/api/client";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import type { PaginatedPosts, Post, User } from "@/types";
 
@@ -22,9 +22,10 @@ const Explore: React.FC = () => {
 
   const loadPage = useCallback(async (offset: number, replace = false) => {
     const response = await apiClient<PaginatedPosts>(`/posts/explore?offset=${offset}&limit=${PAGE_SIZE}`);
-    setPosts((prev) => (replace ? response.items : [...prev, ...response.items]));
-    setNextOffset(response.nextOffset);
-    setHasMore(response.hasMore);
+    const items = ensureArray<Post>(response?.items);
+    setPosts((prev) => (replace ? items : [...prev, ...items]));
+    setNextOffset(Number(response?.nextOffset || 0));
+    setHasMore(Boolean(response?.hasMore));
   }, []);
 
   useEffect(() => {
@@ -68,7 +69,7 @@ const Explore: React.FC = () => {
       setSearchMode(true);
       try {
         const results = await apiClient<User[]>(`/users/search?q=${encodeURIComponent(trimmedQuery)}`);
-        setUsers(results);
+        setUsers(ensureArray<User>(results));
       } catch {
         setUsers([]);
       } finally {
