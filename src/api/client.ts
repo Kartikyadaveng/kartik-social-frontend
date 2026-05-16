@@ -1,9 +1,22 @@
-const configuredApiUrl =
-  (import.meta.env.VITE_API_URL as string | undefined)?.trim() ||
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
-  "https://kartik-social-api.onrender.com";
+function normalizeApiOrigin(value?: string): string {
+  return String(value || "")
+    .trim()
+    .replace(/\/api\/?$/, "")
+    .replace(/\/+$/, "");
+}
 
-export const API = configuredApiUrl.replace(/\/+$/, "");
+const configuredApiUrl = normalizeApiOrigin(
+  (import.meta.env.VITE_API_URL as string | undefined)?.trim() ||
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim()
+);
+const browserOrigin =
+  typeof window !== "undefined" ? normalizeApiOrigin(window.location.origin) : "";
+const fallbackApiUrl =
+  typeof window !== "undefined" && window.location.hostname === "localhost"
+    ? "http://localhost:5000"
+    : browserOrigin;
+
+export const API = configuredApiUrl || fallbackApiUrl;
 export const API_BASE = `${API}/api`;
 
 const API_ORIGIN = API;

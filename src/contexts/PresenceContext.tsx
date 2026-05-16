@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { API_BASE } from "@/api/client";
+import { API } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 
-const SOCKET_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
+const SOCKET_ORIGIN = API;
 
 interface PresenceContextType {
   onlineUserIds: string[];

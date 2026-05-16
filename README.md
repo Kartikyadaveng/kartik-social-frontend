@@ -38,4 +38,4 @@ This project is built with:
 
 ## Deployment
 
-Frontend deploys to Vercel.
+Frontend is configured for Railway. Build with `npm run build` and run the production SPA server with `npm start`.
