@@ -5,18 +5,22 @@ function normalizeApiOrigin(value?: string): string {
     .replace(/\/+$/, "");
 }
 
-const configuredApiUrl = normalizeApiOrigin(
-  (import.meta.env.VITE_API_URL as string | undefined)?.trim() ||
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim()
-);
-const browserOrigin =
-  typeof window !== "undefined" ? normalizeApiOrigin(window.location.origin) : "";
-const fallbackApiUrl =
-  typeof window !== "undefined" && window.location.hostname === "localhost"
-    ? "http://localhost:5000"
-    : browserOrigin;
+function resolveApiOrigin(): string {
+  const rawApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim() || "";
+  const normalizedApiUrl = normalizeApiOrigin(rawApiUrl);
 
-export const API = configuredApiUrl || fallbackApiUrl;
+  if (normalizedApiUrl) {
+    if (!/^https?:\/\//i.test(normalizedApiUrl)) {
+      throw new Error("VITE_API_URL must include http:// or https://");
+    }
+
+    return normalizedApiUrl;
+  }
+
+  throw new Error("VITE_API_URL is required");
+}
+
+export const API = resolveApiOrigin();
 export const API_BASE = `${API}/api`;
 
 const API_ORIGIN = API;
